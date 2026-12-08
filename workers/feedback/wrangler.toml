@@ -1,6 +1,6 @@
 name = "jiangshan-feedback"
 main = "src/index.js"
-compatibility_date = "2026-01-01"
+compatibility_date = "2026-05-04"
 
 # Free *.workers.dev URL. After first deploy, wrangler prints the URL, e.g.
 #   https://jiangshan-feedback.<your-subdomain>.workers.dev
@@ -10,11 +10,15 @@ workers_dev = true
 # OPTIONAL custom domain (free, but requires the domain to be on your CF account):
 # routes = [ { pattern = "feedback.<your-domain>", custom_domain = true } ]
 
-# D1 binding. Create YOUR OWN database first (do NOT reuse the upstream id):
-#   npx wrangler d1 create jiangshan-feedback
-# then paste the returned database_id below and run:
+# D1 database for the guestbook. Fork deployments create their OWN database:
+#   npx wrangler d1 create jiangshan-feedback   -> paste the returned id below
 #   npx wrangler d1 execute jiangshan-feedback --remote --file=./schema.sql
+# (Never reuse the upstream database id.)
 [[d1_databases]]
 binding = "DB"
 database_name = "jiangshan-feedback"
 database_id = "890e687b-25a6-49e6-a9cc-e1805a74e4be"
+
+# This fork's site origins (comma-separated). Extends the Worker's origin
+# allow-list so front-end requests from this deployment pass (403 otherwise).
+vars = { EXTRA_ALLOWED_ORIGINS = "https://jiangshan-map-57a.pages.dev" }

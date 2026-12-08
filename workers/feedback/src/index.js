@@ -17,6 +17,7 @@ const BASE_ALLOWED_ORIGINS = [
   'http://deanchen.me',
   'https://www.deanchen.me',
   'http://www.deanchen.me',
+  'https://jiangshan-map-57a.pages.dev',
 ];
 
 const SITES = new Set(['jiangshan', 'blog']);

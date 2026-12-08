@@ -6,12 +6,26 @@
  * SQL API using an account API token. No cookies, no IP addresses, no free text are stored.
  */
 
-const ALLOWED_ORIGINS = new Set([
+const BASE_ALLOWED_ORIGINS = new Set([
   'https://deanchen.me',
   'http://deanchen.me',
   'https://www.deanchen.me',
   'http://www.deanchen.me',
+  'https://jiangshan-map-57a.pages.dev',
 ]);
+// Fork deployments (README third-party notice policy) may add their own site origins
+// via the EXTRA_ORIGINS var binding (comma-separated list), same pattern as
+// workers/feedback EXTRA_ALLOWED_ORIGINS.
+function getAllowedOrigins(env) {
+  const set = new Set(BASE_ALLOWED_ORIGINS);
+  if (env && typeof env.EXTRA_ORIGINS === 'string') {
+    for (const raw of env.EXTRA_ORIGINS.split(',')) {
+      const origin = raw.trim();
+      if (origin) set.add(origin);
+    }
+  }
+  return set;
+}
 const KINDS = new Set(['btn', 'feat', 'entry']);
 const NAME_RE = /^[a-z0-9_.:-]{1,48}$/i;
 const LANGS = new Set(['zh', 'zh-tw', 'en']);
@@ -38,7 +52,7 @@ export default {
     if (request.method !== 'POST' || url.pathname !== '/e') {
       return new Response(null, { status: 404 });
     }
-    if (!ALLOWED_ORIGINS.has(senderOrigin(request))) {
+    if (!getAllowedOrigins(env).has(senderOrigin(request))) {
       return new Response(null, { status: 403 });
     }
     if (Number(request.headers.get('Content-Length') || 0) > MAX_BODY_BYTES) {

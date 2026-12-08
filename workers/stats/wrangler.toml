@@ -1,6 +1,6 @@
 name = "jiangshan-stats"
 main = "src/index.js"
-compatibility_date = "2026-01-01"
+compatibility_date = "2026-05-04"
 
 # Free *.workers.dev URL. After first deploy, wrangler prints the URL, e.g.
 #   https://jiangshan-stats.<your-subdomain>.workers.dev
@@ -15,3 +15,7 @@ workers_dev = true
 [[analytics_engine_datasets]]
 binding = "CLICKS"
 dataset = "jiangshan_clicks"
+
+# This fork's site origins (comma-separated). Merged into the Worker's origin
+# allow-list so front-end beacons from this deployment are accepted (403 otherwise).
+vars = { EXTRA_ORIGINS = "https://jiangshan-map-57a.pages.dev" }
