@@ -17,4 +17,4 @@ workers_dev = true
 [[d1_databases]]
 binding = "DB"
 database_name = "jiangshan-feedback"
-database_id = "<PASTE_YOUR_D1_DATABASE_ID_HERE>"
+database_id = "890e687b-25a6-49e6-a9cc-e1805a74e4be"

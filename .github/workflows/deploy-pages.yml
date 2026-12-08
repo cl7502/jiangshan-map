@@ -43,6 +43,12 @@ jobs:
       - name: Build static SEO topic pages
         run: node scripts/build_seo_topics.js --html-only
 
+      - name: Inject third-party deployment notice (this fork)
+        # Fork-only step: stamps the required third-party/copyright notice into
+        # index.html + README.md outputs. Idempotent; lives in a NEW script so
+        # upstream merges never conflict with it.
+        run: node scripts/inject_third_party_notice.js --config deploy.config.json
+
       - name: Stage runtime static files
         run: |
           mkdir -p _site
