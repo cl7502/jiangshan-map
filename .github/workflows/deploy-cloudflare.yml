@@ -1,0 +1,82 @@
+name: Deploy to Cloudflare Pages
+
+# Builds the fork's static bundle and ships it to Cloudflare Pages on every
+# push to main (including the daily upstream-sync merge). This is the ONLY
+# place the third-party notice gets stamped into the output — your repo's
+# source index.html/README.md stay pristine, so upstream merges never conflict.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  deployments: write
+
+concurrency:
+  group: cf-pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      # 1) Build upstream SEO topic pages (same as the official deploy does).
+      - name: Build SEO topic pages
+        run: node scripts/build_seo_topics.js --html-only
+
+      # 2) Stamp the third-party deployment notice into index.html + README.md
+      #    (reads deploy.config.json; idempotent).
+      - name: Inject third-party deployment notice
+        run: node scripts/inject_third_party_notice.js --config deploy.config.json
+
+      # 3) Stage a clean runtime bundle, excluding non-runtime dirs
+      #    (mirrors the official GitHub Pages deploy staging).
+      - name: Stage runtime static bundle
+        run: |
+          mkdir -p _site
+          rsync -a \
+            --exclude='.git/' \
+            --exclude='.github/' \
+            --exclude='_site/' \
+            --exclude='data/' \
+            --exclude='docs/' \
+            --exclude='scripts/' \
+            --exclude='skills/' \
+            --exclude='workers/' \
+            --exclude='geojson/demo.html' \
+            --exclude='assets/hero_demo_*.webp' \
+            --exclude='assets/preview_*.webp' \
+            --exclude='/*.md' \
+            --exclude='/Dockerfile' \
+            --exclude='/docker-compose.yml' \
+            --exclude='/.dockerignore' \
+            --exclude='/.gitignore' \
+            --exclude='/.gitattributes' \
+            --exclude='deploy.config.json' \
+            --exclude='.DS_Store' \
+            ./ _site/
+          test -f _site/index.html
+          test -f _site/topics/index.html
+          echo "Staged files: $(find _site -type f | wc -l)"
+          du -sh _site
+
+      # 4) Ship _site to Cloudflare Pages via the official action.
+      #    Requires repo secrets: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID
+      #    and the Pages project name below set to your Pages project.
+      - name: Deploy to Cloudflare Pages
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy _site --project-name=jiangshan-map --commit-dirty=true

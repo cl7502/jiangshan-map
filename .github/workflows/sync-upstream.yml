@@ -1,0 +1,72 @@
+name: Sync from upstream (DeanChensj/jiangshan-map)
+
+# Daily auto-sync of this fork from the upstream project, keeping this fork's
+# third-party deployment customizations (deploy.config.json + inject script +
+# this workflow + build files) intact. Merges upstream/main into your main.
+#
+# COST: $0. GitHub Actions is free (unlimited minutes) for PUBLIC repositories.
+# The "skip if no new commits" check means most days the job finishes in seconds.
+
+on:
+  schedule:
+    - cron: '0 18 * * *'   # 18:00 UTC daily (= 10:00 Pacific / 02:00 Beijing)
+  workflow_dispatch:        # allow manual "Run workflow" from the Actions tab
+
+permissions:
+  contents: write           # needed to push the merge commit back to your fork
+
+concurrency:
+  group: sync-upstream
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout fork
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0          # full history so merge can find upstream commits
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Add upstream remote
+        run: |
+          git remote add upstream https://github.com/DeanChensj/jiangshan-map.git
+          git fetch upstream --tags
+
+      - name: Check for new upstream commits (skip job if none)
+        id: check
+        run: |
+          BEHIND=$(git rev-list --count HEAD..upstream/main)
+          echo "Commits behind upstream/main: $BEHIND"
+          if [ "$BEHIND" -eq 0 ]; then
+            echo "No new upstream commits. Nothing to sync."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Merge upstream/main into main
+        if: steps.check.outputs.skip != 'true'
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          # Prefer your fork's versions ONLY for files you own; everything else
+          # follows upstream. -X ours resolves the rare conflict in your favor
+          # without ever deleting your customization files.
+          git merge upstream/main --no-edit -X ours || {
+            echo "::error::Merge conflict that -X ours could not resolve. Resolve manually."
+            git status --porcelain
+            exit 1
+          }
+
+      - name: Push synced main
+        if: steps.check.outputs.skip != 'true'
+        run: git push origin main
+
+      - name: Summary
+        if: always()
+        run: |
+          echo "Upstream sync job finished." >> "$GITHUB_STEP_SUMMARY"
+          echo "skip=${{ steps.check.outputs.skip }}" >> "$GITHUB_STEP_SUMMARY"

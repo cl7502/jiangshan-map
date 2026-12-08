@@ -1,13 +1,20 @@
 name = "jiangshan-feedback"
 main = "src/index.js"
 compatibility_date = "2026-01-01"
-workers_dev = false
 
-routes = [
-  { pattern = "feedback.deanchen.me", custom_domain = true }
-]
+# Free *.workers.dev URL. After first deploy, wrangler prints the URL, e.g.
+#   https://jiangshan-feedback.<your-subdomain>.workers.dev
+# Put that URL into deploy.config.json -> endpoints.feedback
+workers_dev = true
 
+# OPTIONAL custom domain (free, but requires the domain to be on your CF account):
+# routes = [ { pattern = "feedback.<your-domain>", custom_domain = true } ]
+
+# D1 binding. Create YOUR OWN database first (do NOT reuse the upstream id):
+#   npx wrangler d1 create jiangshan-feedback
+# then paste the returned database_id below and run:
+#   npx wrangler d1 execute jiangshan-feedback --remote --file=./schema.sql
 [[d1_databases]]
 binding = "DB"
 database_name = "jiangshan-feedback"
-database_id = "950d0576-3125-4af9-8f52-16f9701888c5"
+database_id = "<PASTE_YOUR_D1_DATABASE_ID_HERE>"

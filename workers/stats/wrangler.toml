@@ -1,12 +1,17 @@
 name = "jiangshan-stats"
 main = "src/index.js"
 compatibility_date = "2026-01-01"
-workers_dev = false
 
-routes = [
-  { pattern = "stats.deanchen.me", custom_domain = true }
-]
+# Free *.workers.dev URL. After first deploy, wrangler prints the URL, e.g.
+#   https://jiangshan-stats.<your-subdomain>.workers.dev
+# Put that URL into deploy.config.json -> endpoints.stats
+workers_dev = true
 
+# OPTIONAL custom domain (free, but requires the domain to be on your CF account):
+# routes = [ { pattern = "stats.<your-domain>", custom_domain = true } ]
+
+# Analytics Engine binding (free tier). No database_id needed — the dataset is
+# created implicitly on first write. Free tier: 100k writes/day, plenty here.
 [[analytics_engine_datasets]]
 binding = "CLICKS"
 dataset = "jiangshan_clicks"

@@ -1,0 +1,17 @@
+{
+  "deployer": "cl7502",
+  "deploy_name_zh": "江山时序 · 第三方社区部署",
+  "deploy_name_en": "Jiangshan Atlas · Community Third-Party Deployment",
+  "site_url": "https://jiangshan-map.pages.dev/",
+  "upstream_repo": "https://github.com/DeanChensj/jiangshan-map",
+  "fork_repo": "https://github.com/cl7502/jiangshan-map",
+  "official_site": "https://deanchen.me/jiangshan-map/",
+  "upstream_author": "DeanChensj",
+  "project_name_zh": "江山时序",
+  "project_name_en": "Chronicles of the Realm",
+  "endpoints": {
+    "stats": "https://stats.jiangshan-map.pages.dev",
+    "feedback": "https://feedback.jiangshan-map.pages.dev"
+  },
+  "enable_analytics": true
+}
