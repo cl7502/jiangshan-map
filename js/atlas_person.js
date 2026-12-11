@@ -658,6 +658,9 @@
           }
           const rawSite = m.site || d.seat || '';
           if (profile.key === 'liubang' && m.year === -207 && rawSite.startsWith('巨鹿')) continue;
+          if (profile.key === 'wangmang' && m.year === 22 && rawSite.startsWith('成昌')) continue;
+          if (profile.key === 'gongsunshu' && m.year === 24 && rawSite.startsWith('邯郸')) continue;
+          if (profile.key === 'gongsunshu' && m.year === 25 && rawSite.startsWith('洛阳')) continue;
           if (profile.key === 'sunquan' && m.year === 230 && rawSite.startsWith('夷洲')) continue;
           if (profile.key === 'yuefei' && m.year === 1141 && rawSite.startsWith('淮河')) continue;
           const mKey = `${d.key}:${m.year}`;
@@ -803,6 +806,7 @@
         }
         deduped.push(ev);
       }
+      deduped.sort((a, b) => a.year - b.year || (a.month || 6.5) - (b.month || 6.5));
       if (canCacheSolo && this._soloPersonEventsCache) {
         this._soloPersonEventsCache.set(profile, {
           snapRef,
@@ -837,9 +841,11 @@
         const p = profiles[pIdx];
         const color = palette[pIdx % palette.length];
         const rawEvs = this._collectPersonEvents(p, { isMulti: isMultiReq, peerKeys });
+        if (!rawEvs.length) continue;
+        const trackIdx = tracks.length;
         const pEvents = rawEvs.map((ev, sIdx) => ({
           ...ev,
-          personIdx: pIdx,
+          personIdx: trackIdx,
           personKey: p.key,
           personZh: p.zh,
           personEn: p.en,
@@ -850,9 +856,7 @@
         for (let i = 0; i < pEvents.length; i++) {
           pEvents[i].prevPersonEv = i > 0 ? pEvents[i - 1] : null;
         }
-        if (pEvents.length) {
-          tracks.push({ profile: p, color, personIdx: pIdx, events: pEvents });
-        }
+        tracks.push({ profile: p, color, personIdx: trackIdx, events: pEvents });
       }
       if (!tracks.length) return null;
 
@@ -914,6 +918,7 @@
       let sameTimeCount = 0;
       for (const evA of allRaw) {
         if (evA._mergedIntoShared) continue;
+        evA._mergedIntoShared = true;
         const group = [evA];
         const usedTracks = new Set([evA.personIdx]);
         const queue = [evA];
@@ -939,15 +944,24 @@
           }
         }
         if (group.length >= 2) {
-          evA._mergedIntoShared = true;
+          const byChron = group
+            .slice()
+            .sort(
+              (a, b) =>
+                a.year - b.year ||
+                (a.month || 6.5) - (b.month || 6.5) ||
+                a.personIdx - b.personIdx
+            );
+          const primary = byChron[0];
           group.sort((a, b) => a.personIdx - b.personIdx);
-          const primary = group[0];
-          for (let gIdx = 1; gIdx < group.length; gIdx++) {
-            group[gIdx].coord = [primary.coord[0], primary.coord[1]];
+          for (const gEv of group) {
+            if (gEv !== primary) {
+              gEv.coord = [primary.coord[0], primary.coord[1]];
+            }
           }
           const textSource =
-            group.find((gEv) => gEv.src === 'J') ||
-            group.find((gEv) => gEv.src === 'M') ||
+            byChron.find((gEv) => gEv.src === 'J') ||
+            byChron.find((gEv) => gEv.src === 'M') ||
             primary;
           const participants = group.map((gEv) => ({
             profile: tracks[gEv.personIdx].profile,
@@ -1004,6 +1018,12 @@
         }
       }
 
+      merged.sort(
+        (a, b) =>
+          a.year - b.year ||
+          (a.month || 6.5) - (b.month || 6.5) ||
+          a.personIdx - b.personIdx
+      );
       merged.forEach((ev, idx) => {
         ev.globalIdx = idx;
       });
@@ -1057,6 +1077,7 @@
         : typeof personOrQuery === 'string' && personOrQuery.includes(',')
           ? personOrQuery.split(',').filter((s) => s.trim()).length
           : 1;
+      const openSeq = (this._personOpenSeq = (this._personOpenSeq || 0) + 1);
       const hasAdhoc =
         profiles.length > 0 &&
         profiles.some((p) => p && p.isMonarch && String(p.key || '').startsWith('adhoc_'));
@@ -1065,7 +1086,7 @@
         (!profiles.length || profiles.length < expectedCount || hasAdhoc)
       ) {
         this._ensureLoreDetail().then(() => {
-          if (this._isLoreDetailLoaded()) {
+          if (this._isLoreDetailLoaded() && openSeq === this._personOpenSeq) {
             this.openPersonChronicle(personOrQuery, initialIdx);
           }
         });
@@ -1073,14 +1094,16 @@
       }
       if (!profiles.length) return false;
       const state = this._buildPersonTracksAndEvents(profiles);
-      if (!state || !state.events.length) {
+      if (!state || !state.events.length || (!this._isLoreDetailLoaded() && state.profiles.length < profiles.length)) {
         if (!this._isLoreDetailLoaded()) {
           this._ensureLoreDetail().then(() => {
-            this.openPersonChronicle(personOrQuery, initialIdx);
+            if (this._isLoreDetailLoaded() && openSeq === this._personOpenSeq) {
+              this.openPersonChronicle(personOrQuery, initialIdx);
+            }
           });
           return true;
         }
-        return false;
+        if (!state || !state.events.length) return false;
       }
       const { events } = state;
       const stateKey = state.profiles.map((p) => p.key).join(',');
@@ -1114,6 +1137,7 @@
             const rebuilt = this._buildPersonTracksAndEvents(activeProfiles);
             if (rebuilt && rebuilt.events.length) {
               this.activePerson = rebuilt;
+              if (this._personCompare) this._personCompare.state = rebuilt;
               if (userNavigated) {
                 const matchedIdx = rebuilt.events.findIndex(
                   (e) =>
@@ -1156,6 +1180,7 @@
             const rebuilt = this._buildPersonTracksAndEvents(profiles);
             if (rebuilt) {
               this.activePerson = rebuilt;
+              if (this._personCompare) this._personCompare.state = rebuilt;
             }
             this._renderPersonPinsOverlay();
             this._renderPersonChronicleCard(true);
@@ -1166,6 +1191,8 @@
       this._recordGestureClick();
       this._dismissTraceOnboarding();
       this.stopAutoplay();
+      if (this.activePolity && typeof this.closePolity === 'function') this.closePolity();
+      if (this.eraFocus && typeof this.clearEraFocus === 'function') this.clearEraFocus();
       if (this.challenge) this.stopChallenge(true);
       if (typeof this.clearCustomRoute === 'function') this.clearCustomRoute();
       this.closeMilestoneBalloon();
@@ -1275,7 +1302,9 @@
       if (!this.openPersonChronicle(journeyKey, -1)) {
         if (needDetail) {
           this._ensureLoreDetail().then(() => {
-            this.openJourneyAsPerson(journeyKey, normStopIdx);
+            if (this._isLoreDetailLoaded()) {
+              this.openJourneyAsPerson(journeyKey, normStopIdx);
+            }
           });
           return true;
         }
@@ -1322,6 +1351,10 @@
       }
       if (this.playing) {
         this.stopAutoplay();
+      }
+      if (this.activePerson.events.length <= 1) {
+        this.selectPersonEvent(0, true);
+        return;
       }
       if (
         this.activePersonEventIdx < 0 ||
@@ -1806,7 +1839,7 @@
 
       let bestNode = null;
       let bestDist = maxPx;
-      this.grpJourney.querySelectorAll('.journey-node').forEach((jn) => {
+      this.grpJourney.querySelectorAll('.journey-node[data-stop-idx]').forEach((jn) => {
         const sx = parseFloat(jn.getAttribute('data-x'));
         const sy = parseFloat(jn.getAttribute('data-y'));
         const ox = parseFloat(jn.getAttribute('data-ox') || '0');
@@ -2634,7 +2667,7 @@
 
     _setHoveredPersonPin(idx) {
       if (!this.grpJourney) return;
-      this.grpJourney.querySelectorAll('.journey-node').forEach((jn) => {
+      this.grpJourney.querySelectorAll('.journey-node[data-stop-idx]').forEach((jn) => {
         const directHit = Number(jn.dataset.stopIdx) === idx;
         const peerHit =
           idx >= 0 &&
@@ -2990,7 +3023,7 @@
             const dyn = (this.dynasties || []).find((d) => d.key === ret.dynastyKey);
             if (!dyn) return;
             const ms = dyn.milestones || [];
-            const m = (ret.mIdx >= 0 && ms[ret.mIdx]) || ms.find((x) => x.year === ret.year);
+            const m = (ret.mIdx >= 0 && ms[ret.mIdx]) || ret.milestone || ms.find((x) => x.year === ret.year);
             if (!m) return;
             this.jumpToYear(this._clampYearToDynasty(dyn, m.year));
             this.openMilestoneBalloon(dyn, m);
@@ -3155,7 +3188,7 @@
           traceBtnEl.addEventListener('click', (e) => {
             e.stopPropagation();
             const savedReturn = {
-              profile: isMulti ? profiles.map((p) => p.key).join(',') : profile,
+              profile: isMulti ? profiles.slice() : profile,
               labelZh: isMulti ? profiles.map((p) => p.zh).join('×') : profile.zh,
               labelEn: isMulti ? profiles.map((p) => p.en).join(' × ') : profile.en,
               eventIdx: idx,

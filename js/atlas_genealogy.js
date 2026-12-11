@@ -424,9 +424,10 @@
         const nameZh = person ? person.zh : j.shortZh;
         const nameEn = person ? person.en : j.shortEn;
         j.stops.forEach((st) => {
-          const inDynSpan = st.year >= d.fromYear && st.year <= d.toYear;
-          if (!inDynSpan && j.dynastyKey !== d.key) return;
-          if (j.key === 'zhugeliang' && !inDynSpan) return;
+          const matchesDyn = st.dynastyKey
+            ? st.dynastyKey === d.key
+            : st.year >= d.fromYear && st.year <= d.toYear;
+          if (!matchesDyn) return;
           const isDupStop = results.some(
             (r) =>
               r.year === st.year &&
@@ -1074,17 +1075,29 @@
         if (this.activeTraceLabelEn) reloadOpts.labelEn = this.activeTraceLabelEn;
         return reloadOpts;
       };
-      if (!this._fullSnapshotsLoaded) {
+      if (!this._fullSnapshotsLoaded && !(opts && opts._skipSnapReload)) {
         this._ensureFullSnapshots().then(() => {
-          if (this.activeTrace && Math.hypot(this.activeTrace[0] - lng, this.activeTrace[1] - lat) < 0.01) {
-            this.openGenealogyAt(lng, lat, this.activeTraceLabel, makeReloadOpts());
+          if (
+            this.activeTrace &&
+            Math.hypot(this.activeTrace[0] - lng, this.activeTrace[1] - lat) < 0.01
+          ) {
+            this.openGenealogyAt(lng, lat, this.activeTraceLabel, {
+              ...makeReloadOpts(),
+              _skipSnapReload: true,
+            });
           }
         });
       }
-      if (!this._isLoreDetailLoaded()) {
+      if (!this._isLoreDetailLoaded() && !(opts && opts._skipLoreReload)) {
         this._ensureLoreDetail().then(() => {
-          if (this.activeTrace && Math.hypot(this.activeTrace[0] - lng, this.activeTrace[1] - lat) < 0.01) {
-            this.openGenealogyAt(lng, lat, this.activeTraceLabel, makeReloadOpts());
+          if (
+            this.activeTrace &&
+            Math.hypot(this.activeTrace[0] - lng, this.activeTrace[1] - lat) < 0.01
+          ) {
+            this.openGenealogyAt(lng, lat, this.activeTraceLabel, {
+              ...makeReloadOpts(),
+              _skipLoreReload: true,
+            });
           }
         });
       }
@@ -1096,6 +1109,9 @@
       this._dismissTraceOnboarding();
       if (!fromYearSync && this.challenge) {
         this.stopChallenge(true);
+        if (this._paneAutoCollapsed && typeof this._syncImmersivePaneState === 'function') {
+          this._syncImmersivePaneState();
+        }
       }
       if (typeof this._clearActivePerson === 'function') this._clearActivePerson();
       if (this.hoverTip) {

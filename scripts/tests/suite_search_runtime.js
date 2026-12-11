@@ -1206,7 +1206,7 @@ async function runSearchRuntimeSuite(ctx) {
           const fanyangRes = JSON.parse(mcpLines[2].result.content[0].text);
           assert.strictEqual(fanyangRes.year, 755);
           assert.strictEqual(fanyangRes.resolvedName, '幽州');
-          assert.strictEqual(fanyangRes.polity, '大燕（安禄山）');
+          assert.strictEqual(fanyangRes.polity, '大燕');
           assert(fanyangRes.regions.includes('河北道'), 'inspect_place(755, 范阳) must return 河北道');
           const sushiRes = JSON.parse(mcpLines[3].result.content[0].text);
           assert.strictEqual(
@@ -2188,6 +2188,46 @@ async function runSearchRuntimeSuite(ctx) {
             ),
           'Jurchen Jin polity events must exclude Li Qingzhao epigraphy false positive'
         );
+        const evText = (e) => (e.milestone && e.milestone.headline) || (e.landmark && e.landmark.zh) || '';
+        const dashunEvs = ctrl._polityEvents(ctrl._resolvePolity('大顺', 1644));
+        assert(
+          dashunEvs.length >= 5 && !dashunEvs.some((e) => evText(e).includes('建元大顺')),
+          'Dashun polity events must exclude Zhang Xianzhong reign-era false positive'
+        );
+        const nxnEvs = ctrl._polityEvents(ctrl._resolvePolity('南匈奴', 100));
+        assert(
+          nxnEvs.length >= 3 && !nxnEvs.some((e) => /诛大将军窦宪|班超/.test(evText(e))),
+          'Southern Xiongnu polity events must exclude Ban Chao and Dou Xian purge false positives'
+        );
+        const cjEvs = ctrl._polityEvents(ctrl._resolvePolity('成家', 30));
+        assert(
+          cjEvs.length >= 3 && !cjEvs.some((e) => evText(e).includes('刘永')),
+          'Chengjia polity events must exclude Wu Han campaign against Liu Yong'
+        );
+        const mkEvs = ctrl._polityEvents(ctrl._resolvePolity('伪满洲国', 1932));
+        assert(
+          mkEvs.length >= 3 &&
+            mkEvs.some((e) => evText(e).includes('江桥抗战')) &&
+            !mkEvs.some((e) => evText(e).includes('收回台湾')),
+          'Manchukuo polity events must include Jiangqiao and exclude Taiwan retrocession'
+        );
+        const whwEvs = ctrl._polityEvents(ctrl._resolvePolity('威海卫（英租）', 1900));
+        assert(
+          whwEvs.length >= 1 && !whwEvs.some((e) => evText(e).includes('戊戌六君子')),
+          'Weihaiwei lease events must exclude Wuxu Six Martyrs false positive'
+        );
+        if (sandbox.window.ZH_HANT_CONV) {
+          assert.strictEqual(
+            sandbox.window.ZH_HANT_CONV.toHant('东察合台'),
+            '東察合台',
+            'ZH_HANT_CONV must preserve 察合台 in 東察合台'
+          );
+          assert.strictEqual(
+            sandbox.window.ZH_HANT_CONV.toHant('清 · 被占地区'),
+            '清 · 被佔地區',
+            'ZH_HANT_CONV must convert 被占 to 被佔'
+          );
+        }
         const dynByKey = (k) => ctrl.dynasties.find((d) => d.key === k);
         for (const [title, dk, expMain] of [
           ['唐', 'tang', true],
@@ -2198,7 +2238,7 @@ async function runSearchRuntimeSuite(ctx) {
           ['中华民国', 'roc', true],
           ['唐（李渊）', 'sui', false],
           ['汉（刘邦）', 'qin', false],
-          ['更始（汉）', 'xihan', false],
+          ['更始', 'xihan', false],
           ['南汉', 'beisong', false],
           ['魏', 'sanguo', false],
         ]) {
@@ -2306,6 +2346,104 @@ async function runSearchRuntimeSuite(ctx) {
           assert(ctrl._dismissTopOverlay() === true && !ctrl.activePolity, 'Escape must exit a regime profile');
           ctrl.openPolity('宋');
           assert(ctrl._dismissTopOverlay() === true && !ctrl.eraFocus, 'Escape must clear the era-regime focus');
+          // Role-aware fallback copy and ruler-row labels
+          assert(polEls.get('polity-extra').innerHTML.includes('>帝系<') || (ctrl.openPolityByKey('nantang') && polEls.get('polity-extra').innerHTML.includes('>帝系<')), 'Imperial dynasty must use 帝系 label');
+          ctrl.openPolityByKey('manchukuo');
+          assert(polEls.get('polity-extra').innerHTML.includes('>统治<'), 'Occupation regime manchukuo must use 统治 label');
+          ctrl.openPolityByKey('anxi_duhufu');
+          assert(polEls.get('polity-extra').innerHTML.includes('>历任<'), 'Protectorate anxi_duhufu must use 历任 label');
+          ctrl.openPolityByKey('beiyang_zhixi');
+          assert(polEls.get('polity-extra').innerHTML.includes('>主政<'), 'Warlord clique beiyang_zhixi must use 主政 label');
+          ctrl.jumpToYear(1900);
+          ctrl.openPolity('威海卫（英租）');
+          assert(
+            polEls.get('dynasty-seat').textContent.includes('近代租借地') &&
+              !polEls.get('dynasty-seat').textContent.includes('并立政权'),
+            `Weihaiwei must render leased territory copy, got ${polEls.get('dynasty-seat').textContent}`
+          );
+          ctrl.openPolity('台湾（日占）');
+          assert(
+            polEls.get('dynasty-seat').textContent.includes('被占地区'),
+            `Japanese-occupied Taiwan must render occupied territory copy, got ${polEls.get('dynasty-seat').textContent}`
+          );
+          ctrl.jumpToYear(1730);
+          ctrl.openPolity('西藏（驻藏大臣）');
+          assert(
+            polEls.get('dynasty-seat').textContent.includes('边疆辖区') &&
+              !polEls.get('dynasty-seat').textContent.includes('并立政权'),
+            `Qing Tibet Amban must render frontier jurisdiction copy, got ${polEls.get('dynasty-seat').textContent}`
+          );
+          ctrl.jumpToYear(1915);
+          ctrl.openPolity('外蒙古（自治）');
+          assert(
+            polEls.get('dynasty-seat').textContent.includes('边疆自治地区'),
+            `Outer Mongolia must render autonomous frontier copy, got ${polEls.get('dynasty-seat').textContent}`
+          );
+          // P2 regressions: zhangchu/xichu split, mingzheng rulers, title slashes/commas, EN dict, uncuratedExtraKws cleanup
+          const zcProf = loreData.POLITY_PROFILES.find((p) => p.key === 'zhangchu');
+          const xcProf = loreData.POLITY_PROFILES.find((p) => p.key === 'xichu');
+          assert(
+            zcProf && zcProf.from === -209 && zcProf.to === -206 && zcProf.titles.includes('楚（张楚 · 怀王）'),
+            'zhangchu profile must cover -209..-206 and own Chu (Zhangchu / King Huai) titles'
+          );
+          assert(
+            xcProf && xcProf.from === -206 && xcProf.to === -202 && !xcProf.matchFrom && xcProf.titles.length === 1 && xcProf.titles[0] === '西楚',
+            'xichu profile must cover -206..-202 without overlapping -209 Zhangchu stage'
+          );
+          const zcEvents = ctrl._polityEvents(zcProf);
+          const xcEvents = ctrl._polityEvents(xcProf);
+          const evPayloadText = (e) => JSON.stringify(e.milestone || e.landmark || {});
+          assert(
+            zcEvents.length >= 3 && zcEvents.some((e) => e.year === -209 && /大泽乡|陈胜/.test(evPayloadText(e))),
+            `zhangchu must collect >=3 events including 209 BCE Dazexiang/Chen Sheng, got ${zcEvents.length}`
+          );
+          assert(
+            ctrl._polityStages(zcProf).length === 2,
+            'zhangchu must span 2 map stages (s_qin_c and s_qin_d)'
+          );
+          assert(
+            xcEvents.length >= 3 && !xcEvents.some((e) => e.year === -209),
+            `xichu must collect >=3 events without -209 Zhangchu leakage, got ${xcEvents.length}`
+          );
+          const mzSummary = loreData.POLITY_SUMMARIES && loreData.POLITY_SUMMARIES.mingzheng;
+          assert(
+            mzSummary && mzSummary.rulersZh.includes('延平王郑经') && !mzSummary.rulersZh.includes('潮王郑经'),
+            'mingzheng rulersZh must use inherited title 延平王郑经 rather than 潮王郑经'
+          );
+          for (const [sid, snap] of Object.entries(snapshots)) {
+            for (const pol of snap.polities || []) {
+              assert(
+                !/[\/、]/.test(pol.title || ''),
+                `Polity title "${pol.title}" in ${sid} must not contain / or 、`
+              );
+            }
+          }
+          assert(
+            snapshots.s_roc_w3.polities.some((p) => p.title === '外蒙古（自治 · 苏控）') &&
+              snapshots.s_sui_c.polities.some((p) => p.title === '西海等四郡'),
+            's_roc_w3 must use 外蒙古（自治 · 苏控） and s_sui_c must use 西海等四郡'
+          );
+          assert(
+            enLocale.dict['外蒙古（自治 · 苏控）'] &&
+              enLocale.dict['西海等四郡'] &&
+              (enLocale.dict['西域都护（伊吾 · 南道）'] || '').includes('Yiwu'),
+            'EN dict must cover 外蒙古（自治 · 苏控）, 西海等四郡, and Yiwu in 西域都护（伊吾 · 南道）'
+          );
+          for (const [title, yr, forbiddenRegex] of [
+            ['吴（杜伏威）', 620, /李渊|瓦岗/],
+            ['秦（薛举）', 618, /李渊|大兴/],
+            ['凉（李轨）', 618, /李渊/],
+            ['晋系（阎锡山）', 1925, /直皖战争|直奉战争/],
+            ['新疆（杨增新）', 1925, /北伐/],
+            ['川滇黔军阀（刘湘 · 唐继尧）', 1925, /北伐/],
+          ]) {
+            const uEvs = ctrl._polityEvents(ctrl._resolvePolity(title, yr));
+            assert(
+              !uEvs.some((e) => forbiddenRegex.test(evPayloadText(e))),
+              `Uncurated polity ${title} must not leak unrelated events matching ${forbiddenRegex}`
+            );
+          }
+          ctrl.closePolity();
         } finally {
           for (const [k, v] of Object.entries(polSaved)) ctrl[k] = v;
           sandbox.document = polDocSaved;
@@ -3352,7 +3490,7 @@ async function runSearchRuntimeSuite(ctx) {
             else if (sk === 's_ming_b' || sk === 's_ming_1616') expPol = '东番';
             else if (lateMingDutchSet.has(sk) || qingDutchSet.has(sk)) expPol = '台湾（荷占）';
             else if (qingMingZhengSet.has(sk)) {
-              expPol = '南明（明郑）';
+              expPol = '明郑';
               expPref = ['承天府（东宁）'];
             } else if (qingRuleSet.has(sk)) {
               expPol = '清';
@@ -3372,12 +3510,12 @@ async function runSearchRuntimeSuite(ctx) {
 
         const dutchPol1630 = ctrl._resolvePolity('台湾（荷占）', 1630);
         const dutchPol1650 = ctrl._resolvePolity('台湾（荷占）', 1650);
-        const mzPol1670 = ctrl._resolvePolity('南明（明郑）', 1670);
+        const mzPol1670 = ctrl._resolvePolity('明郑', 1670);
         assert(
           dutchPol1630 && dutchPol1630.key === 'taiwan_dutch' &&
           dutchPol1650 && dutchPol1650.key === 'taiwan_dutch' &&
           mzPol1670 && mzPol1670.key === 'mingzheng',
-          'Expected polity encyclopedia profiles to resolve 台湾（荷占） (1630/1650) and 南明（明郑） (1670)'
+          'Expected polity encyclopedia profiles to resolve 台湾（荷占） (1630/1650) and 明郑 (1670)'
         );
 
         ctrl._searchIndex = null;
@@ -3403,7 +3541,7 @@ async function runSearchRuntimeSuite(ctx) {
           [1603, '东番', null, 'Dongfan', '東番'],
           [1630, '台湾（荷占）', null, 'Taiwan (Dutch-ruled)', '臺灣（荷佔）'],
           [1650, '台湾（荷占）', null, 'Taiwan (Dutch-ruled)', '臺灣（荷佔）'],
-          [1670, '南明（明郑）', '承天府（东宁）(府)', 'Southern Ming (Koxinga / Tungning)', '南明（明鄭）'],
+          [1670, '明郑', '承天府（东宁）(府)', 'Ming Zheng (Tungning)', '明鄭'],
           [1750, '清', '台湾府', 'Qing', '清'],
           [1900, '台湾（日占）', null, 'Taiwan (Japanese-occupied)', '臺灣（日佔）'],
           [1920, '台湾（日占）', null, 'Taiwan (Japanese-occupied)', '臺灣（日佔）'],
@@ -3441,9 +3579,9 @@ async function runSearchRuntimeSuite(ctx) {
     const m1912 = rocDyn && rocDyn.milestones.find((m) => m.year === 1912);
     assert(m1912 && m1912.headline.includes('清帝溥仪退位'), 'roc:1912 milestone must include Qing abdication');
 
-    const gs23 = snapshots.s_xihan_e.polities.find((p) => p.title === '更始（汉）');
+    const gs23 = snapshots.s_xihan_e.polities.find((p) => p.title === '更始');
     const lx23 = snapshots.s_xihan_e.polities.find((p) => p.title === '刘秀');
-    assert(gs23.shape.coordinates.length <= 6, 's_xihan_e 更始（汉） must keep its mainland dissolved (no extra seam pieces)');
+    assert(gs23.shape.coordinates.length <= 6, 's_xihan_e 更始 must keep its mainland dissolved (no extra seam pieces)');
     assert.strictEqual(lx23.shape.type, 'Polygon', 's_xihan_e 刘秀 must be a single dissolved Polygon');
 
     for (const sid of ['s_tang_d2', 's_wudai_a', 's_wudai_b1', 's_wudai_b', 's_wudai_b2', 's_wudai_c0']) {
@@ -3458,8 +3596,8 @@ async function runSearchRuntimeSuite(ctx) {
         `${sid} must include 安南`
       );
     }
-    const chuA = snapshots.s_wudai_a.polities.find((p) => p.title === '楚（马楚）');
-    assert.strictEqual(chuA.shape.type, 'Polygon', 's_wudai_a 楚（马楚） must be a single dissolved Polygon');
+    const chuA = snapshots.s_wudai_a.polities.find((p) => p.title === '马楚');
+    assert.strictEqual(chuA.shape.type, 'Polygon', 's_wudai_a 马楚 must be a single dissolved Polygon');
 
     for (const [sid, title, maxPieces] of [
       ['s_yuan_b', '元', 3],
@@ -3472,7 +3610,7 @@ async function runSearchRuntimeSuite(ctx) {
       ['s_sui_d', '魏（李密）', 1],
       ['s_tang_0', '梁（萧铣）', 3],
       ['s_tang_0', '吴（杜伏威）', 2],
-      ['s_tang_d1', '大齐（黄巢）', 2],
+      ['s_tang_d1', '大齐', 2],
     ]) {
       const pol = snapshots[sid].polities.find((p) => p.title === title);
       assert(pol && pol.shape, `${sid} ${title} must exist`);
@@ -3504,13 +3642,13 @@ async function runSearchRuntimeSuite(ctx) {
     assert(
       snapshots.s_qin_c.polities.some((p) => p.title === '秦') &&
         snapshots.s_qin_c.polities.some((p) => p.title === '楚（张楚 · 怀王）') &&
-        !snapshots.s_qin_c.polities.some((p) => p.title === '南越（赵佗）'),
+        !snapshots.s_qin_c.polities.some((p) => p.title === '南越'),
       's_qin_c (-209..-208 BCE) must show Qin (holding Lingnan) and restored Chu/Six Kingdoms before Zhao Tuo secedes'
     );
     assert(
       snapshots.s_qin_d.polities.some((p) => p.title === '秦') &&
         snapshots.s_qin_d.polities.some((p) => p.title === '楚（怀王 · 项羽）') &&
-        snapshots.s_qin_d.polities.some((p) => p.title === '南越（赵佗）'),
+        snapshots.s_qin_d.polities.some((p) => p.title === '南越'),
       's_qin_d (-207 BCE) must show Qin, Chu (King Huai & Xiang Yu), and Zhao Tuo Nanyue in Lingnan'
     );
 
@@ -6046,6 +6184,301 @@ async function runSearchRuntimeSuite(ctx) {
     qsCtrl._closeQuickSearch();
     assert.strictEqual(pendingDebounceCount(), 0);
     assert.strictEqual(qsCtrl._searchInputTimer, null);
+  }
+
+  // P0/P1 Audit Regression Guards (resolvePlace, inspect, era/multi-person search, zh-Hant, narrator, multi-person, genealogy, annotate, feedback)
+  {
+    const prevLoc = ctrl.locale;
+    const prevYear = ctrl.year;
+    const prevActivePerson = ctrl.activePerson;
+    const prevActivePersonIdx = ctrl.activePersonEventIdx;
+    const prevActiveTrace = ctrl.activeTrace;
+    const prevActiveTraceLabel = ctrl.activeTraceLabel;
+    try {
+      ctrl.locale = 'zh';
+      // 1. resolvePlace exact province/region priority & active settlement period
+      const hn = ctrl.resolvePlace('海南省', 2026);
+      assert(hn && hn.name.startsWith('海南') && hn.name !== '海南州' && hn.lat < 21, '海南省 must resolve to Hainan, not Qinghai 海南州');
+      const qh = ctrl.resolvePlace('青海省', 2026);
+      assert(qh && qh.name.startsWith('青海') && qh.name !== '伏俟城', '青海省 must resolve to Qinghai Province');
+      const hlj = ctrl.resolvePlace('黑龙江', 2026);
+      assert(hlj && hlj.name.startsWith('黑龙江'), '黑龙江 must resolve to Heilongjiang Province');
+      assert.strictEqual(ctrl.resolvePlace('河东道', 741).name, '河东道', '河东道 must resolve to Tang Hedong Circuit');
+      assert(ctrl.resolvePlace('Guangxi', 2026).name.startsWith('广西'), 'Guangxi must not be hijacked by Yulin (Guangxi)');
+      assert(ctrl.resolvePlace('Anhui', 2026).name.startsWith('安徽'), 'Anhui must not be hijacked by Dazexiang (Anhui)');
+      assert.strictEqual(ctrl.resolvePlace('南京', 1855).name, '天京', '南京 in 1855 must prefer active settlement 天京 over vanished 江宁');
+
+      // 2. inspect inline year:place recomputes dynasty/snapshot
+      ctrl.year = -403;
+      const inlineSingle = ctrl.inspect({ place: '819:长安' });
+      assert.strictEqual(inlineSingle.year, 819);
+      assert.strictEqual(inlineSingle.dynasty.key, 'tang', 'inspect({ place: "819:长安" }) must resolve dynasty to tang');
+      const inlineRoute = ctrl.inspect({ place: '1079:开封,1080:杭州' });
+      assert.strictEqual(inlineRoute.dynasty.key, 'beisong', 'Multi-stop inline year:place must resolve top-level dynasty to beisong');
+
+      // 3. Era search & Chinese numeral parsing regressions
+      const ysHits = ctrl._matchEraResults('元寿三年');
+      assert(ysHits.every((h) => h.year !== 0 && !h.subZh.includes('公元前0年')), 'Era parser must never emit year 0 / 公元前0年');
+      const kyHits = ctrl._matchEraResults('开元年');
+      assert(kyHits.some((h) => h.titleZh.includes('开元')) && !kyHits.some((h) => h.titleZh.includes('开皇')), '开元年 must not be split into 开 + 元年');
+      const q2Hits = ctrl._matchEraResults('前2年');
+      assert.strictEqual(q2Hits.length, 1, 'Direct year 前2年 must not fall through into 前元');
+      assert(ctrl._matchEraResults('Zhenguan 5').some((h) => h.year === 631), 'Latin era+year Zhenguan 5 must match 631 CE');
+      assert(ctrl._matchEraResults('梁武帝').some((h) => h.score === 122), '南朝 prefix must strip cleanly so 梁武帝 scores 122');
+      assert.strictEqual(ctrl._parseChineseNumber('十十'), null);
+      assert.strictEqual(ctrl._parseChineseNumber('十一二'), null);
+      assert.strictEqual(ctrl._parseChineseNumber('二十三'), 23);
+
+      // 4. Dynasty compound queries must not be hijacked by fuzzy multi-person matching
+      for (const dq of ['Wei, Shu, Wu', 'Sui & Tang', '宋、元']) {
+        assert(!ctrl._queryQuickSearch(dq).some((h) => h.kind === 'multi_person'), `Query "${dq}" must not return multi_person`);
+      }
+
+      // 5. zh_hant CHAR_T2S fidelity, _applyZhHantDom proper-noun preservation & zh-tw quiz clue sanitization
+      assert.strictEqual(
+        sandbox.window.ZH_HANT_CONV.toHans('劃钁靦縕轀麼蘊醞諮'),
+        '划镢腼缊辒么蕴酝咨',
+        'CHAR_T2S must map common Trad->Simp without Extension A collisions'
+      );
+      {
+        const prevDoc = sandbox.document;
+        const mkText = (v) => ({ nodeType: 3, nodeValue: v });
+        const tNorm = mkText('时间轴');
+        const tProper1 = mkText('王濬');
+        const tProper2 = mkText('麴氏高昌');
+        const tProper3 = mkText('南朝宋昇明');
+        const fakeRoot = { nodeType: 1, tagName: 'DIV', id: 'atlas-shell', childNodes: [tNorm, tProper1, tProper2, tProper3] };
+        sandbox.document = { getElementById: (id) => (id === 'atlas-shell' ? fakeRoot : null) };
+        try {
+          ctrl.locale = 'zh-tw';
+          ctrl._applyZhHantDom(fakeRoot);
+          assert.strictEqual(tNorm.nodeValue, '時間軸');
+          assert.strictEqual(tProper1.nodeValue, '王濬');
+          assert.strictEqual(tProper2.nodeValue, '麴氏高昌');
+          ctrl.locale = 'zh';
+          ctrl._applyZhHantDom(fakeRoot);
+          assert.strictEqual(tNorm.nodeValue, '时间轴', '_applyZhHantDom must restore converted zh-tw text back to zh');
+          assert.strictEqual(tProper1.nodeValue, '王濬', '_applyZhHantDom must not corrupt 王濬 to 王浚');
+          assert.strictEqual(tProper2.nodeValue, '麴氏高昌', '_applyZhHantDom must not corrupt 麴氏高昌 to 曲氏高昌');
+          assert.strictEqual(tProper3.nodeValue, '南朝宋昇明', '_applyZhHantDom must not corrupt 南朝宋昇明 to 南朝宋升明');
+        } finally {
+          if (prevDoc === undefined) delete sandbox.document;
+          else sandbox.document = prevDoc;
+        }
+      }
+      ctrl.locale = 'zh';
+      {
+        const jzJiangxi = ctrl._queryQuickSearch('江州').filter(
+          (h) => (h.kind === 'region' || h.kind === 'prefecture') && h.titleZh === '江州' && h.coord && h.coord[1] > 25
+        );
+        assert.strictEqual(jzJiangxi.length, 1, 'Same-province Jiangxi 江州 centroid drift must stay merged');
+        const ytfPrefs = ctrl._queryQuickSearch('应天府').filter((h) => h.kind === 'prefecture' && h.titleZh === '应天府');
+        assert(ytfPrefs.length >= 2, 'Distinct homonymous prefectures 应天府 (Song Shangqiu vs Ming Nanjing) must stay separate');
+      }
+      ctrl.locale = 'zh-tw';
+      const zgD = dynasties.find((d) => d.key === 'zhanguo');
+      const jlSettle = zgD.settlements.find((s) => s.ancient === '金陵邑');
+      const twClue = ctrl._sanitizeChallengeClue(ctrl.trTerm(jlSettle.remark), jlSettle, '金陵邑');
+      assert(!twClue.includes('南京'), `zh-tw quiz clue must sanitize modern city leak: ${twClue}`);
+
+      // 6. Narrator speaks Person Chronicle event body and preserves English punctuation
+      ctrl.locale = 'zh';
+      const sushiState = ctrl._buildPersonTracksAndEvents([ctrl._resolvePersonProfile('sushi')]);
+      ctrl.activePerson = sushiState;
+      ctrl.activePersonEventIdx = 0;
+      ctrl.playSpeed = 1;
+      const pSpoken = ctrl._buildNarrationText({ forceIntro: true });
+      assert(pSpoken.includes('苏轼') && pSpoken.length > 15, 'Narrator must speak Person Chronicle event textZh');
+      ctrl.locale = 'en';
+      const enSpoken = ctrl._cleanSpokenText("Battle of Guandu: Yuan Shao's depot at Chang'an — 200 CE");
+      assert(enSpoken.includes("Yuan Shao's") && enSpoken.includes("Chang'an") && !/[\u4e00-\u9fff，]/.test(enSpoken));
+      ctrl.activePerson = null;
+
+      // 7. Multi-person chronological sort & 0-event profile crash safety
+      ctrl.locale = 'zh';
+      const fhState = ctrl._buildPersonTracksAndEvents([
+        ctrl._resolvePersonProfile('fujian'),
+        ctrl._resolvePersonProfile('huanwen'),
+      ]);
+      for (let i = 1; i < fhState.events.length; i++) {
+        assert(fhState.events[i].year >= fhState.events[i - 1].year, 'Merged multi-person events must stay chronologically sorted');
+      }
+      const zeroTrackState = ctrl._buildPersonTracksAndEvents([
+        ctrl._resolvePersonProfile('caocao'),
+        { key: 'empty_test', zh: '无事人', en: 'Empty', tokens: ['__NO_MATCH__'], span: [200, 220] },
+        ctrl._resolvePersonProfile('liubei'),
+      ]);
+      assert.strictEqual(zeroTrackState.tracks.length, 2);
+      assert.strictEqual(zeroTrackState.tracks[1].personIdx, 1, 'Compacted track personIdx must match tracks[] index');
+
+      // 8. Liu Yu 404-417 Eastern Jin stops must not leak into Southern & Northern Dynasties row
+      const nbDyn = dynasties.find((d) => d.key === 'nanbei');
+      const nbPlaceEvs = ctrl._collectPlaceEventsForDynasty(nbDyn, 118.801, 32.061, null);
+      assert(!nbPlaceEvs.some((e) => e.year < 420), 'nanbei genealogy row must not include pre-420 Liu Yu Eastern Jin stops');
+
+      // 9. Western Jin 316 CE included in _polityPhaseRuns, Feedback context reads activeTraceLabel, Annotate calls stopChallenge
+      assert(ctrl._polityPhaseRuns().some((r) => r.dynasty.key === 'xijin' && r.from <= 316 && r.to >= 316));
+      {
+        const djIdx = dynasties.findIndex((d) => d.key === 'dongjin');
+        const mockCtrl = Object.create(ControllerClass.prototype);
+        let focusCleared = false;
+        let chronicleRebuilt = false;
+        let chromeReset = false;
+        Object.assign(mockCtrl, {
+          dynasties,
+          snapshots,
+          minYear: ctrl.minYear,
+          maxYear: ctrl.maxYear,
+          year: 380,
+          dynastyIdx: djIdx,
+          activeSnapKey: ctrl._resolveSnapKey(dynasties[djIdx], 400),
+          activePolity: { zh: '前秦', from: 351, to: 394 },
+          grpSettlements: { firstChild: {} },
+          lastRenderedSnap: null,
+          activeSettlementMask: 'm',
+          activeHydroMask: 'h',
+          _scheduleUrlSync() {},
+          _resetPolityPaneChrome() { chromeReset = true; },
+          _setPolityFocus(p) { if (p === null) focusCleared = true; },
+          _runWithDeferredTypography(fn) { fn(); },
+          _renderChroniclePane() { chronicleRebuilt = true; },
+          _renderLegendBox() {},
+          _settlementMask() { return 'm'; },
+          _hydroMask() { return 'h'; },
+          _highlightCurrentMilestone() {},
+          _updateMilestoneStates() {},
+          _renderCorridors() {},
+          _syncAutoMilestoneBalloon() {},
+          _revealScrubberYear() {},
+          _syncScrubberUi() {},
+          _id() { return null; },
+        });
+        mockCtrl.jumpToYear(400);
+        assert.strictEqual(mockCtrl.activePolity, null, 'Expired polity within same dynasty must clear activePolity');
+        assert(chromeReset && focusCleared && chronicleRebuilt, 'Expired polity within same dynasty must reset chrome, clear map focus, and re-render chronicle pane');
+      }
+      ctrl.activeTrace = [108.94, 34.34];
+      ctrl.activeTraceLabel = '长安';
+      assert(ctrl._buildFeedbackContext().includes('长安'), 'Feedback context must include traced place label');
+      assert(!appCode.includes('this.endChallenge'), 'atlas_annotate.js must call stopChallenge(), not nonexistent endChallenge()');
+      assert(!fs.existsSync(path.join(ROOT, '_shot_144.html')), 'Temporary _shot_144.html must not exist at repo root');
+
+      // 10. P2 regression guards: synthetic milestone badges, Mercator/coord bounds, embed year-0 & step clamp,
+      //     partial 2-stop fallback, inline year propagation, 3-track convergence clustering, zh-Hant idempotence, failed snap retry
+      {
+        const dhDyn = dynasties.find((d) => d.key === 'donghan');
+        const xjDyn = dynasties.find((d) => d.key === 'xijin');
+        assert.strictEqual(ctrl._findStoryForMilestone(dhDyn, { year: 208, headline: 'synthetic' }), null, 'Synthetic landmark at 208 must not attach Red Cliffs story badge');
+        assert.strictEqual(ctrl._findRelicStopForMilestone(xjDyn, { year: 311, headline: 'synthetic' }), null, 'Synthetic landmark at 311 must not attach Relic badge');
+
+        const [sxPole, syPole] = Object.getPrototypeOf(ctrl.projector).toScreen.call(ctrl.projector, 116, 95);
+        assert(Number.isFinite(sxPole) && Number.isFinite(syPole), 'MercatorProjector must clamp latitude to avoid Infinity/NaN');
+        const badCoord = ctrl.inspect({ year: 741, lng: 999, lat: 999 });
+        assert.strictEqual(badCoord.coord, null, 'Out-of-range explicit lng/lat must be rejected');
+
+        const embCtrl = Object.create(ControllerClass.prototype);
+        Object.assign(embCtrl, { minYear: -403, maxYear: 2026, embed: { from: -200, to: 0, lock: false, year: null } });
+        embCtrl._applyEmbedYearRange();
+        assert.deepStrictEqual([embCtrl.minYear, embCtrl.maxYear], [-200, -1], 'Embed to=0 must normalize to -1');
+        const embRev = Object.create(ControllerClass.prototype);
+        Object.assign(embRev, { minYear: -403, maxYear: 2026, embed: { from: 0, to: -200, lock: false, year: null } });
+        embRev._applyEmbedYearRange();
+        assert.deepStrictEqual([embRev.minYear, embRev.maxYear], [-200, -1], 'Reversed embed from=0&to=-200 must normalize to [-200, -1]');
+        const embZero = Object.create(ControllerClass.prototype);
+        Object.assign(embZero, { minYear: -403, maxYear: 2026, embed: { from: 0, to: 0, lock: true, year: 0 } });
+        embZero._applyEmbedYearRange();
+        assert.deepStrictEqual([embZero.minYear, embZero.maxYear], [1, 1], 'Embed year=0 must normalize to 1');
+
+        const stepEmbed = Object.create(ControllerClass.prototype);
+        let jumped = 0;
+        Object.assign(stepEmbed, {
+          dynasties,
+          minYear: 618,
+          maxYear: 907,
+          year: 907,
+          dynastyIdx: dynasties.findIndex((d) => d.key === 'tang'),
+          _recordGestureClick() {},
+          stopAutoplay() {},
+          _isMilestonesHidden() { return false; },
+          jumpToYear() { jumped++; },
+        });
+        stepEmbed.stepTimelineNode(1);
+        assert.strictEqual(jumped, 0, 'stepTimelineNode(+1) at embed maxYear must not jump outside bounds');
+        stepEmbed.year = 618;
+        stepEmbed.stepTimelineNode(-1);
+        assert.strictEqual(jumped, 0, 'stepTimelineNode(-1) at embed minYear must not jump outside bounds');
+
+        ctrl.year = -403;
+        const mixedInline = ctrl.inspect({ place: '755:范阳,洛阳;长安,成都' });
+        assert.strictEqual(mixedInline.route.length, 4);
+        assert(mixedInline.route.every((st) => st.year === 755), 'Untagged stops across tracks after inline year must inherit 755 when year arg is omitted');
+        const partialTwo = ctrl.inspect({ year: 755, place: '长安,不存在的地点xyz' });
+        assert(partialTwo.coord && partialTwo.resolvedName === '长安', 'Partially resolved 2-stop inspect must fall back to the valid stop');
+
+        assert.strictEqual(sandbox.window.ZH_HANT_CONV.toHant('苎'), '苧');
+        assert.strictEqual(sandbox.window.ZH_HANT_CONV.toHant('苧'), '苧', 'zh_hant toHant must be idempotent on 苧');
+
+        // 3-track convergence clustering & color consistency when track 0 is missing
+        const convNodes = [];
+        const convCtrl = Object.create(ControllerClass.prototype);
+        Object.assign(convCtrl, {
+          locale: 'zh',
+          projector: ctrl.projector,
+          customRouteStopIdx: -1,
+          grpJourney: { innerHTML: '' },
+          _svgNode(tag, attrs, parent) {
+            const node = { tag, attrs, style: {}, children: [], textContent: '' };
+            if (parent === convCtrl.grpJourney) convNodes.push(node);
+            else if (parent && parent.children) parent.children.push(node);
+            return node;
+          },
+          _buildJourneySegmentInfo: ctrl._buildJourneySegmentInfo,
+          _renderCartographicTrajectory() {},
+          _rescaleSvgTypography() {},
+        });
+        const chibi = ctrl.resolvePlace('赤壁', 208);
+        const xuchang = ctrl.resolvePlace('许昌', 208);
+        const chaisang = ctrl.resolvePlace('柴桑', 208);
+        const jiangling = ctrl.resolvePlace('江陵', 208);
+        convCtrl._drawCustomRouteOverlay([
+          { query: '许昌', name: '许昌', year: 208, trackIdx: 1, trackStepNum: 1, lng: xuchang.lng, lat: xuchang.lat, coord: [xuchang.lng, xuchang.lat] },
+          { query: '赤壁', name: '赤壁', year: 208, trackIdx: 1, trackStepNum: 2, lng: chibi.lng, lat: chibi.lat, coord: [chibi.lng, chibi.lat] },
+          { query: '柴桑', name: '柴桑', year: 208, trackIdx: 2, trackStepNum: 1, lng: chaisang.lng, lat: chaisang.lat, coord: [chaisang.lng, chaisang.lat] },
+          { query: '赤壁', name: '赤壁', year: 208, trackIdx: 2, trackStepNum: 2, lng: chibi.lng, lat: chibi.lat, coord: [chibi.lng, chibi.lat] },
+          { query: '江陵', name: '江陵', year: 208, trackIdx: 3, trackStepNum: 1, lng: jiangling.lng, lat: jiangling.lat, coord: [jiangling.lng, jiangling.lat] },
+          { query: '赤壁', name: '赤壁', year: 208, trackIdx: 3, trackStepNum: 2, lng: chibi.lng, lat: chibi.lat, coord: [chibi.lng, chibi.lat] },
+        ]);
+        const meetNodes = convNodes.filter((n) => n.attrs.class.includes('is-intersect'));
+        assert.strictEqual(meetNodes.length, 1, '3 converging tracks at one point must render exactly 1 convergence pill');
+        const meetDots = meetNodes[0].children.filter((c) => c.attrs.class === 'jn-meet-dot');
+        assert.strictEqual(meetDots.length, 3, '3-track convergence pill must contain 3 colored dots');
+        assert.strictEqual(meetDots[0].attrs.fill, ControllerClass.PERSON_TRACK_PALETTE[0], 'Non-zero-based track IDs must still map to palette[0..N-1]');
+
+        // Non-transitive screen-distance convergence: d(0,1)=12, d(1,2)=12, d(0,2)=24 must render all 3 stops (never drop stop 2)
+        convNodes.length = 0;
+        convCtrl.projector = {
+          toScreen: (lng) => (lng === 100 ? [500, 300] : lng === 100.1 ? [512, 300] : [524, 300]),
+          greatCircleKm: () => 20,
+        };
+        convCtrl._drawCustomRouteOverlay([
+          { query: 'A', name: 'A', year: 208, trackIdx: 0, trackStepNum: 1, lng: 100, lat: 30, coord: [100, 30] },
+          { query: 'B', name: 'B', year: 208, trackIdx: 1, trackStepNum: 1, lng: 100.1, lat: 30, coord: [100.1, 30] },
+          { query: 'C', name: 'C', year: 208, trackIdx: 2, trackStepNum: 1, lng: 100.2, lat: 30, coord: [100.2, 30] },
+        ]);
+        const chainDots = convNodes.reduce(
+          (sum, n) => sum + n.children.filter((c) => c.attrs.class === 'jn-meet-dot' || c.attrs.class === 'jn-disc').length,
+          0
+        );
+        assert.strictEqual(chainDots, 3, 'Non-transitive convergence chain must render all 3 stops without dropping stop 2');
+      }
+    } finally {
+      ctrl.locale = prevLoc;
+      ctrl.year = prevYear;
+      ctrl.activePerson = prevActivePerson;
+      ctrl.activePersonEventIdx = prevActivePersonIdx;
+      ctrl.activeTrace = prevActiveTrace;
+      ctrl.activeTraceLabel = prevActiveTraceLabel;
+    }
   }
 }
 

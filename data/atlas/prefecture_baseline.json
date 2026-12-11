@@ -123,7 +123,8 @@
   "s_roc_c": { "overlap": 282, "outside": 1261 },
   "s_beisong_b1": { "overlap": 311, "outside": 356 },
   "s_nansong_a0": { "overlap": 539, "outside": 376 },
-  "s_nansong_1127": { "overlap": 539, "outside": 375 },
+  "s_nansong_1127": { "overlap": 539, "outside": 376 },
+  "s_nansong_1130": { "overlap": 539, "outside": 375 },
   "s_wudai_c2": { "overlap": 134, "outside": 408 },
   "s_wudai_e2": { "overlap": 134, "outside": 228 },
   "s_dongjin_a0": { "overlap": 216, "outside": 936 },
@@ -202,6 +203,7 @@
   "s_dongjin_351": { "overlap": 216, "outside": 674 },
   "s_dongjin_384": { "overlap": 216, "outside": 914 },
   "s_dongjin_385": { "overlap": 216, "outside": 2054 },
+  "s_dongjin_394": { "overlap": 216, "outside": 2054 },
   "s_dongjin_397": { "overlap": 216, "outside": 2357 },
   "s_dongjin_399": { "overlap": 216, "outside": 2357 },
   "s_dongjin_404": { "overlap": 216, "outside": 2357 },
@@ -219,5 +221,7 @@
   "s_wudai_955": { "overlap": 134, "outside": 413 },
   "s_roc_1938": { "overlap": 282, "outside": 1270 },
   "s_nansong_e0": { "overlap": 539, "outside": 199 },
-  "s_nansong_f": { "overlap": 539, "outside": 195 }
+  "s_nansong_f": { "overlap": 539, "outside": 195 },
+  "s_xihan_d2": { "overlap": 11, "outside": 898 },
+  "s_donghan_a0": { "overlap": 17, "outside": 853 }
 }

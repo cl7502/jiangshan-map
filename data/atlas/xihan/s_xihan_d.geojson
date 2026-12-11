@@ -2,11 +2,11 @@
   "type": "FeatureCollection",
   "license": "Approximate historical boundaries for illustration, not surveyed borders. When reusing, credit Jiangshan Atlas (https://github.com/DeanChensj/jiangshan-map) and the sources in data/atlas/README.md. Prefecture-level (郡/州/府) boundaries derive from CHGIS V6 and the Hartwell China Historical GIS: academic, non-commercial use only; do not redistribute; not licensed under GPL-3.0.",
   "snapshot": {
-    "caption": "8 — 23 · 王莽代汉建新：托古改制与西域断绝，北疆匈奴复叛，绿林赤眉起兵",
+    "caption": "8 — 17 · 王莽代汉建新：托古改制与西域断绝，北疆匈奴复叛，黄河改道灾荒四起",
     "note": "州郡政区：历代州部与郡级政区",
     "prefRef": "s_xihan_b",
     "polities": [
-      "新（王莽）",
+      "新朝",
       "西域诸国",
       "s_xihan_b3a/塞种诸国",
       "s_xihan_b3a/狮子国",
@@ -42,9 +42,9 @@
   "features": [
     {
       "type": "Feature",
-      "id": "新（王莽）",
+      "id": "新朝",
       "properties": {
-        "title": "新（王莽）",
+        "title": "新朝",
         "tint": "#9b5b34",
         "role": "main",
         "anchor": [110.88, 30.2]
