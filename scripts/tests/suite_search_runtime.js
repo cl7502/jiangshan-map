@@ -1609,6 +1609,95 @@ async function runSearchRuntimeSuite(ctx) {
               qCtrl._renderEraDock = origRenderEraDock;
               qCtrl._updateEraDockNeedleOnly = origNeedleOnly;
 
+              if (loc === 'zh') {
+                assert(
+                  indexHtml.includes('id="quiz-popover"') &&
+                    indexHtml.includes('id="act-quiz-locate"') &&
+                    indexHtml.includes('id="act-quiz-era"') &&
+                    indexHtml.includes('id="challenge-mode-title"') &&
+                    !indexHtml.includes('id="challenge-mode-tabs"') &&
+                    !indexHtml.includes('id="tab-quiz-locate"') &&
+                    !indexHtml.includes('id="tab-quiz-era"'),
+                  'index.html must expose #quiz-popover and static #challenge-mode-title without dual card tabs'
+                );
+                const styleCss = fs.readFileSync(path.join(ROOT, 'css/style.css'), 'utf8');
+                assert(
+                  styleCss.includes('.quiz-popover {') &&
+                    styleCss.includes('.is-era-challenge:not(.is-challenge-answered) .polity-shape:not(.neighbor):nth-of-type(6n+1)') &&
+                    styleCss.includes('#viewport-frame.is-era-challenge[data-era-shift="1"]') &&
+                    styleCss.includes('touch-action: none;'),
+                  'css/style.css must style .quiz-popover, rotated blind-map palette, and touch-action: none'
+                );
+                assert(
+                  /^[0-5]$/.test(String(getQuizEl('viewport-frame').dataset.eraShift || '')),
+                  'presentEraRound must assign viewport-frame.dataset.eraShift in 0..5'
+                );
+                assert.strictEqual(
+                  getQuizEl('challenge-mode-title').textContent,
+                  '看图断代',
+                  'Era challenge must update #challenge-mode-title'
+                );
+
+                // Verify wheel nudge and vertical-pull precision scrubbing on #era-ruler-track
+                const dockEl = getQuizEl('era-quiz-dock');
+                const trackListeners = new Map();
+                const mobBubbleStub = makeQuizEl('div');
+                const floatBubbleStub = makeQuizEl('div');
+                const trackStub = makeQuizEl('div');
+                trackStub.getBoundingClientRect = () => ({ left: 100, top: 700, width: 400, height: 34 });
+                trackStub.addEventListener = (type, fn) => trackListeners.set(type, fn);
+                const origDockQS = dockEl.querySelector;
+                dockEl.querySelector = (sel) => {
+                  if (sel === '#era-ruler-track') return trackStub;
+                  if (sel === '.era-mobile-bubble') return mobBubbleStub;
+                  if (sel === '.era-float-bubble') return floatBubbleStub;
+                  return null;
+                };
+                qCtrl._renderEraDock();
+                const wheelFn = trackListeners.get('wheel');
+                assert.strictEqual(typeof wheelFn, 'function', 'Era ruler must bind wheel nudge handler');
+                let prevented = false;
+                let stopped = false;
+                const baseYr = qCtrl.challenge.guessYear;
+                wheelFn({
+                  deltaY: 30,
+                  deltaX: 0,
+                  shiftKey: false,
+                  preventDefault: () => { prevented = true; },
+                  stopPropagation: () => { stopped = true; },
+                });
+                assert(prevented && stopped, 'Era ruler wheel handler must block map zoom');
+                assert.strictEqual(qCtrl.challenge.guessYear, baseYr + 5, 'Wheel down must nudge +5 years');
+                wheelFn({
+                  deltaY: -30,
+                  deltaX: 0,
+                  shiftKey: true,
+                  preventDefault: () => {},
+                  stopPropagation: () => {},
+                });
+                assert.strictEqual(qCtrl.challenge.guessYear, baseYr + 4, 'Shift+Wheel up must nudge -1 year');
+
+                const pDown = trackListeners.get('pointerdown');
+                const pMove = trackListeners.get('pointermove');
+                const pUp = trackListeners.get('pointerup');
+                pDown({ clientX: 300, clientY: 715, cancelable: true, pointerId: 1, preventDefault: () => {} });
+                const directStartYr = qCtrl.challenge.guessYear;
+                const directAt340 = qCtrl._eraPctToYear(((340 - 100) / 400) * 100);
+                // Pull 45px above track top (fine 1/4x scrubbing) while moving +40px horizontally
+                pMove({ clientX: 340, clientY: 655 });
+                const fineYr = qCtrl.challenge.guessYear;
+                assert.strictEqual(trackStub.dataset.precision, 'fine', 'Pulling 45px up must enter fine scrubbing tier');
+                assert(
+                  fineYr > directStartYr && fineYr < directAt340,
+                  `Fine scrubbing must move slower than direct 1:1 (start=${directStartYr}, fine=${fineYr}, direct340=${directAt340})`
+                );
+                assert(mobBubbleStub.textContent.includes('精调'), 'Mobile bubble must show precision tag');
+                pUp();
+                assert.strictEqual(trackStub.dataset.precision, undefined, 'pointerup must clear precision dataset');
+                assert.strictEqual(qCtrl.challenge._precisionTier, 0, 'pointerup must clear _precisionTier');
+                dockEl.querySelector = origDockQS;
+              }
+
               assert.strictEqual(
                 getQuizEl('viewport-frame').classList.contains('is-era-challenge'),
                 true,
@@ -1660,6 +1749,97 @@ async function runSearchRuntimeSuite(ctx) {
               assert.strictEqual(eraPosterData.variant, 'era');
               assert.strictEqual(eraPosterData.total, 15);
               assert.strictEqual(eraPosterData.items.length, 1);
+              assert.strictEqual(
+                eraPosterData.sealText,
+                qCtrl._zh('国子监生'),
+                `Era poster must use Ming Hanlin seal system (${loc})`
+              );
+              if (loc === 'zh') {
+                const posterCode = fs.readFileSync(path.join(JS_DIR, 'quiz_poster.js'), 'utf8');
+                assert(
+                  posterCode.includes("deanchen.me/jiangshan-map/?quiz=era"),
+                  'Era poster must advertise ?quiz=era share URL'
+                );
+                const eraMatch = posterCode.match(/const QR_MATRIX_ERA = \[([\s\S]*?)\];/);
+                assert(eraMatch, 'QR_MATRIX_ERA must be defined in js/quiz_poster.js');
+                const qrRows = (eraMatch[1].match(/'([01]{29})'/g) || []).map((s) => s.slice(1, -1));
+                assert.strictEqual(qrRows.length, 29, 'QR_MATRIX_ERA must be 29x29');
+                const gfMul = (a, b) => {
+                  let r = 0;
+                  for (let i = 7; i >= 0; i--) {
+                    r = (r << 1) ^ ((r >> 7) * 0x11d);
+                    if ((b >> i) & 1) r ^= a;
+                  }
+                  return r;
+                };
+                const gfPow = (e) => {
+                  let r = 1;
+                  for (let i = 0; i < e; i++) r = gfMul(r, 2);
+                  return r;
+                };
+                const g = qrRows.map((r) => Array.from(r, Number));
+                const f1Coords = [[8,0],[8,1],[8,2],[8,3],[8,4],[8,5],[8,7],[8,8],[7,8],[5,8],[4,8],[3,8],[2,8],[1,8],[0,8]];
+                let fb = 0;
+                for (const [r, c] of f1Coords) fb = (fb << 1) | g[r][c];
+                const fUn = fb ^ 0x5412;
+                let rem = fUn;
+                for (let i = 14; i >= 10; i--) if ((rem >> i) & 1) rem ^= 0x537 << (i - 10);
+                assert.strictEqual(rem, 0, 'QR_MATRIX_ERA BCH format must verify');
+                const maskIdx = (fUn >> 10) & 7;
+                const maskFn = [
+                  (r, c) => (r + c) % 2 === 0,
+                  (r, c) => r % 2 === 0,
+                  (r, c) => c % 3 === 0,
+                  (r, c) => (r + c) % 3 === 0,
+                  (r, c) => (Math.floor(r / 2) + Math.floor(c / 3)) % 2 === 0,
+                  (r, c) => ((r * c) % 2) + ((r * c) % 3) === 0,
+                  (r, c) => (((r * c) % 2) + ((r * c) % 3)) % 2 === 0,
+                  (r, c) => (((r + c) % 2) + ((r * c) % 3)) % 2 === 0,
+                ][maskIdx];
+                const isFunc = Array.from({ length: 29 }, () => new Array(29).fill(false));
+                for (const [r0, c0] of [[0,0],[0,22],[22,0]]) {
+                  for (let dr = -1; dr <= 7; dr++) for (let dc = -1; dc <= 7; dc++) {
+                    if (r0 + dr >= 0 && r0 + dr < 29 && c0 + dc >= 0 && c0 + dc < 29) isFunc[r0 + dr][c0 + dc] = true;
+                  }
+                }
+                for (let dr = -2; dr <= 2; dr++) for (let dc = -2; dc <= 2; dc++) isFunc[22 + dr][22 + dc] = true;
+                for (let i = 0; i < 29; i++) { isFunc[6][i] = true; isFunc[i][6] = true; }
+                for (const [r, c] of f1Coords) isFunc[r][c] = true;
+                for (const [r, c] of [[28,8],[27,8],[26,8],[25,8],[24,8],[23,8],[22,8],[8,21],[8,22],[8,23],[8,24],[8,25],[8,26],[8,27],[8,28]]) isFunc[r][c] = true;
+                isFunc[21][8] = true;
+                const bits = [];
+                for (let right = 28; right >= 1; right -= 2) {
+                  if (right === 6) right = 5;
+                  const up = ((right + 1) & 2) === 0;
+                  for (let v = 0; v < 29; v++) {
+                    const r = up ? 28 - v : v;
+                    for (let j = 0; j < 2; j++) {
+                      const c = right - j;
+                      if (!isFunc[r][c]) bits.push(g[r][c] ^ (maskFn(r, c) ? 1 : 0));
+                    }
+                  }
+                }
+                const cws = [];
+                for (let i = 0; i < 560; i += 8) {
+                  let val = 0;
+                  for (let j = 0; j < 8; j++) val = (val << 1) | bits[i + j];
+                  cws.push(val);
+                }
+                for (let sIdx = 0; sIdx < 15; sIdx++) {
+                  const a = gfPow(sIdx);
+                  let syn = 0;
+                  for (const b of cws) syn = gfMul(syn, a) ^ b;
+                  assert.strictEqual(syn, 0, `QR_MATRIX_ERA RS syndrome ${sIdx} must be zero`);
+                }
+                const msgLen = ((cws[0] & 0xf) << 4) | ((cws[1] >> 4) & 0xf);
+                const msgBytes = [];
+                for (let i = 0; i < msgLen; i++) msgBytes.push(((cws[1 + i] & 0xf) << 4) | ((cws[2 + i] >> 4) & 0xf));
+                assert.strictEqual(
+                  Buffer.from(msgBytes).toString('utf8'),
+                  'https://deanchen.me/jiangshan-map/?quiz=era',
+                  'QR_MATRIX_ERA must decode to ?quiz=era URL'
+                );
+              }
 
               // Verify recap pill click clears _preChallengeView and calls stopChallenge(false) before jumpToYear
               {
@@ -1696,6 +1876,11 @@ async function runSearchRuntimeSuite(ctx) {
 
               qCtrl.stopChallenge();
               assert.strictEqual(qCtrl.challenge, null);
+              assert.strictEqual(
+                getQuizEl('viewport-frame').dataset.eraShift,
+                undefined,
+                `stopChallenge must clear dataset.eraShift (${loc})`
+              );
               assert.strictEqual(
                 getQuizEl('viewport-frame').classList.contains('is-era-challenge'),
                 false,
@@ -5309,7 +5494,7 @@ async function runSearchRuntimeSuite(ctx) {
         `atlas_track.js hooks a controller method that no longer exists: ${method}`
       );
     }
-    const ctrlSrc = ['app.js', 'atlas_person.js', 'atlas_genealogy.js', 'atlas_quiz.js']
+    const ctrlSrc = ['app.js', 'atlas_person.js', 'atlas_genealogy.js', 'atlas_quiz.js', 'atlas_quiz_era.js']
       .map((f) => fs.readFileSync(path.join(JS_DIR, f), 'utf8'))
       .join('\n');
     for (const needle of [
@@ -5360,15 +5545,32 @@ async function runSearchRuntimeSuite(ctx) {
     // The quiz bundle is lazy: its methods reach the prototype long after the hooks are set up,
     // and until then the app relies on `typeof this.startChallenge` being 'undefined'.
     assert.strictEqual(typeof app.startChallenge, 'undefined', 'A hook must not make an unloaded lazy method look present');
-    t.FakeApp.prototype.startChallenge = function () {
-      this.challenge = { finished: false };
+    assert.strictEqual(typeof app.startEraChallenge, 'undefined', 'A hook must not make unloaded startEraChallenge look present');
+    assert.strictEqual(typeof app._finishEraChallenge, 'undefined', 'A hook must not make unloaded _finishEraChallenge look present');
+    t.FakeApp.prototype.startChallenge = function (opts = {}) {
+      if (opts && opts.variant === 'era') {
+        this.startEraChallenge(opts);
+        return;
+      }
+      this.challenge = { variant: 'locate', finished: false };
     };
     t.FakeApp.prototype._finishChallenge = function () {
+      this.challenge.finished = true;
+    };
+    t.FakeApp.prototype.startEraChallenge = function () {
+      this.challenge = { variant: 'era', finished: false };
+    };
+    t.FakeApp.prototype._finishEraChallenge = function () {
       this.challenge.finished = true;
     };
     app.startChallenge();
     app._finishChallenge();
     app._finishChallenge();
+    app.startChallenge({ variant: 'era' });
+    app._finishEraChallenge();
+    app._finishEraChallenge();
+    app.startEraChallenge();
+    app._finishEraChallenge();
     app.challenge = null;
 
     assert.strictEqual(typeof app.openAnnotateBar, 'undefined', 'A hook must not make unloaded annotate methods look present');
@@ -5460,6 +5662,8 @@ async function runSearchRuntimeSuite(ctx) {
         'feat/place_card': 3,
         'feat/quiz_start': 1,
         'feat/quiz_finish': 1,
+        'feat/quiz_era_start': 2,
+        'feat/quiz_era_finish': 2,
         'feat/annot:open': 1,
         'feat/annot:flag': 1,
         'feat/annot:drop': 1,
