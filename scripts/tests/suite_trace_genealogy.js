@@ -1383,7 +1383,7 @@ async function runTraceGenealogySuite(ctx) {
     ['nansong', ['汀州', '南剑州'], ['汀州（龙岩）', '南剑州（尤溪）']],
     ['yuan', ['汀州路', '延平路'], ['汀州路（龙岩）']],
     ['ming', ['汀州府', '延平府'], ['汀州府（龙岩）', '沙县（永安）']],
-    ['qing', ['延平府', '龙岩州'], ['永安（沙县）']],
+    ['qing', ['延平府', '龙岩州', '汀州府'], ['永安（沙县）']],
   ]) {
     const names = new Set((dynasties.find((d) => d.key === dKey).settlements || []).map((s) => s.ancient));
     for (const ep of expectedPrefs) {
@@ -3041,6 +3041,245 @@ async function runTraceGenealogySuite(ctx) {
       ctrl.locale = 'zh';
       ctrl.closeGenealogyCard();
     }
+  }
+
+  // CUJ 42: Place Genealogy nearest-region fallback must not leak across polities, Warring States, or distant frontiers
+  {
+    const getDyn = (k) => dynasties.find((d) => d.key === k);
+
+    // 1. Warring States -365 (s_zhanguo_a1): Chu/Shu territories outside sparse commandery polygons stay clean
+    for (const [name, lng, lat, expPolity] of [
+      ['合肥', 117.27, 31.86, '楚'],
+      ['南昌', 115.86, 28.68, '楚'],
+      ['长沙', 112.94, 28.23, '楚'],
+      ['成都', 104.07, 30.67, '蜀'],
+    ]) {
+      const hit = ctrl._resolveEraPlaceAt(lng, lat, getDyn('zhanguo'), snapshots.s_zhanguo_a1, null, undefined, -365);
+      assert.strictEqual(hit.polity, expPolity, `-365 ${name} must resolve polity ${expPolity}`);
+      assert.strictEqual(
+        hit.regionObjs.length,
+        0,
+        `-365 ${name} must not snap to distant commandery (got ${hit.regionObjs.map((r) => r.title).join(',')})`
+      );
+    }
+    // Positive controls in Warring States (direct polygon hits)
+    const xa365 = ctrl._resolveEraPlaceAt(108.94, 34.26, getDyn('zhanguo'), snapshots.s_zhanguo_a1, null, undefined, -365);
+    assert(xa365.polity === '秦' && xa365.regionObjs.some((r) => r.title === '关中（内史）'), '-365 西安 must retain 关中（内史）');
+    const cz365 = ctrl._resolveEraPlaceAt(113.12, 36.19, getDyn('zhanguo'), snapshots.s_zhanguo_a1, null, undefined, -365);
+    assert(cz365.polity === '韩' && cz365.regionObjs.some((r) => r.title === '上党郡'), '-365 长治 must retain 上党郡');
+    const cd310 = ctrl._resolveEraPlaceAt(104.07, 30.67, getDyn('zhanguo'), snapshots.s_zhanguo_b0, null, undefined, -310);
+    assert(cd310.polity === '秦' && cd310.regionObjs.some((r) => r.title === '蜀郡'), '-310 成都 must retain 蜀郡');
+
+    // 2. Early Northern Song Ten Kingdoms must not snap to Song circuits
+    const sy962 = ctrl._resolveEraPlaceAt(109.51, 18.25, getDyn('beisong'), snapshots.s_beisong_a0, null, undefined, 962);
+    assert(sy962.polity === '南汉' && sy962.regionObjs.length === 0, 's_beisong_a0 三亚 (南汉) must not snap to Song circuit');
+    const fz965 = ctrl._resolveEraPlaceAt(119.3, 26.08, getDyn('beisong'), snapshots.s_beisong_a, null, undefined, 965);
+    assert(fz965.polity === '吴越' && fz965.regionObjs.length === 0, 's_beisong_a 福州 (吴越) must not snap to Song circuit');
+
+    // 3. Distant frontier points (> 0.55°) must not snap to faraway regions
+    for (const [dk, sk, yr, name, lng, lat] of [
+      ['qing', 's_qing_1755', 1755, '托克马克', 75.3, 42.8],
+      ['qing', 's_qing_e', 1800, '包头', 109.84, 40.66],
+      ['ming', 's_ming_0c', 1403, '抚顺', 123.96, 41.88],
+      ['tang', 's_tang_c', 760, '辽源', 125.1, 42.9],
+    ]) {
+      const hit = ctrl._resolveEraPlaceAt(lng, lat, getDyn(dk), snapshots[sk], null, undefined, yr);
+      assert.strictEqual(
+        hit.regionObjs.length,
+        0,
+        `${sk} ${name} must not snap to distant region (got ${hit.regionObjs.map((r) => r.title).join(',')})`
+      );
+    }
+
+    // 4. Same-polity guard & valid coastal/border slivers & Han/Jin Hainan -> 交州
+    const hc950 = ctrl._resolveEraPlaceAt(108.091, 24.691, getDyn('wudai'), snapshots.s_wudai_d, null, undefined, 950);
+    assert(hc950.polity === '马楚' && hc950.regionObjs.length === 0, 's_wudai_d 河池 (马楚) must not cross-snap to South Han 岭南');
+
+    const zh250 = ctrl._resolveEraPlaceAt(113.57, 22.27, getDyn('sanguo'), snapshots.s_sanguo, null, undefined, 250);
+    assert(zh250.polity === '吴' && zh250.regionObjs.some((r) => r.title === '交州'), 's_sanguo 珠海 must still bridge coastal sliver to 交州');
+    const gy250 = ctrl._resolveEraPlaceAt(106.24, 36.01, getDyn('sanguo'), snapshots.s_sanguo, null, undefined, 250);
+    assert(gy250.polity === '魏' && gy250.regionObjs.some((r) => r.title === '雍州'), 's_sanguo 固原 must still bridge border sliver to 雍州');
+
+    for (const [dk, sk, yr] of [
+      ['xihan', 's_xihan_b', -100],
+      ['donghan', 's_donghan', 100],
+      ['dongjin', 's_dongjin_c', 383],
+    ]) {
+      for (const [city, lng, lat] of [
+        ['三亚', 109.51, 18.25],
+        ['海口', 110.33, 20.03],
+      ]) {
+        const hit = ctrl._resolveEraPlaceAt(lng, lat, getDyn(dk), snapshots[sk], null, undefined, yr);
+        assert(
+          hit.regionObjs.some((r) => r.title === '交州'),
+          `${sk} ${city} must map to 交州 (got ${hit.regionObjs.map((r) => r.title).join(',')})`
+        );
+      }
+    }
+  }
+
+  // 23aa. Regression guard: Weifang vs Linzi/Qingzhou, neighboring-city override, and Changting (汀州) vs Longyan (新罗/龙岩州)
+  {
+    const rocWf = rocDyn.settlements.find((s) => s.ancient === '潍坊');
+    const prcWf = prcDyn.settlements.find((s) => s.ancient === '潍坊');
+    assert(
+      rocWf &&
+        prcWf &&
+        ctrl.projector.greatCircleKm(rocWf.coord, [119.16, 36.71]) < 5 &&
+        ctrl.projector.greatCircleKm(prcWf.coord, [119.16, 36.71]) < 5 &&
+        ctrl.projector.greatCircleKm(prcWf.coord, [118.48, 36.68]) > 50,
+      'ROC and PRC Weifang must be located at Weifang downtown (~[119.16, 36.71]), >50 km east of Qingzhou'
+    );
+
+    for (const [label, lng, lat, expectMod] of [
+      ['临淄', 118.351, 36.821, '淄博'],
+      ['邺城', 114.351, 36.321, '邯郸·临漳'],
+      ['钟离', 117.56, 32.87, '滁州·凤阳'],
+    ]) {
+      const prcHit = ctrl._resolveEraPlaceAt(lng, lat, prcDyn, null, null, undefined, 2026);
+      assert(
+        prcHit.near && prcHit.near.s && prcHit.near.s.ancient === expectMod,
+        `PRC trace for ${label} must resolve modern city to "${expectMod}", got ${prcHit.near && prcHit.near.s && prcHit.near.s.ancient}`
+      );
+    }
+
+    const tingHit = ctrl.resolvePlace('汀州', 1927);
+    const longyanHit = ctrl.resolvePlace('龙岩', 1927);
+    assert(
+      tingHit &&
+        longyanHit &&
+        ctrl.projector.greatCircleKm(tingHit.coord, [116.36, 25.84]) < 5 &&
+        ctrl.projector.greatCircleKm(longyanHit.coord, [117.02, 25.08]) < 5 &&
+        ctrl.projector.greatCircleKm(tingHit.coord, longyanHit.coord) > 90,
+      'Searching 汀州 (Changting) and 龙岩 (Xinluo) must resolve to separate sites >90 km apart'
+    );
+
+    for (const [dk, ancName] of [
+      ['tang', '汀州'],
+      ['beisong', '汀州'],
+      ['nansong', '汀州'],
+      ['yuan', '汀州路'],
+      ['ming', '汀州府'],
+      ['qing', '汀州府'],
+    ]) {
+      const st = (dynasties.find((d) => d.key === dk).settlements || []).find((s) => s.ancient === ancName);
+      assert(
+        st &&
+          ctrl.projector.greatCircleKm(st.coord, [116.36, 25.84]) < 5 &&
+          st.modern === '龙岩·长汀',
+        `${dk} ${ancName} must be placed at Changting [116.36, 25.84] with modern="龙岩·长汀"`
+      );
+    }
+
+    if (!FAST_MODE) {
+      for (const [dk, sk, yr, changtingPref, longyanPref] of [
+        ['beisong', 's_beisong_b0', 1076, '汀州', '漳州'],
+        ['nansong', 's_nansong_b', 1165, '汀州', '漳州'],
+        ['yuan', 's_yuan_a', 1300, '汀州路', '漳州路'],
+        ['ming', 's_ming_a', 1500, '汀州府', '漳州府'],
+        ['qing', 's_qing_a', 1750, '汀州府', '龙岩州'],
+      ]) {
+        const dyn = dynasties.find((d) => d.key === dk);
+        const ctHit = ctrl._resolveEraPlaceAt(116.36, 25.84, dyn, snapshots[sk], null, undefined, yr);
+        const lyHit = ctrl._resolveEraPlaceAt(117.02, 25.08, dyn, snapshots[sk], null, undefined, yr);
+        assert(
+          ctHit.prefObjs.some((p) => p.title === changtingPref) &&
+            lyHit.prefObjs.some((p) => p.title === longyanPref),
+          `${sk}: Changting must fall in ${changtingPref} and Longyan in ${longyanPref}`
+        );
+      }
+
+      const qzBanner = ctrl._resolvePlaceLoreBanner(118.48, 36.68, null, '潍坊·青州', null);
+      assert(
+        qzBanner &&
+          qzBanner.badge === '城池形胜' &&
+          !qzBanner.tag.includes('临淄') &&
+          !qzBanner.desc.includes('稷下学宫'),
+        `Qingzhou lore banner must not be hijacked by Zibo/Linzi CITY_LORE, got ${JSON.stringify(qzBanner)}`
+      );
+      const wfBanner = ctrl._resolvePlaceLoreBanner(119.16, 36.71, null, '潍坊', null);
+      assert(
+        wfBanner && !wfBanner.desc.includes('齐郡·齐郡'),
+        `Weifang lore banner must deduplicate identical region/prefecture titles, got ${JSON.stringify(wfBanner)}`
+      );
+    }
+
+    const qingLongyan = (dynasties.find((d) => d.key === 'qing').settlements || []).find(
+      (s) => s.ancient === '龙岩州'
+    );
+    assert(
+      qingLongyan && qingLongyan.appear === 1734,
+      'Qing 龙岩州 must carry appear: 1734 (Yongzheng 12)'
+    );
+  }
+
+  // 23ab. Regression guard: 30 PRC municipal downtowns sit inside expected provinces, separated from subordinate county seats, with zero pre-modern PRC mismatches
+  {
+    const expectedPrcProvs = [
+      ['赤峰', '内蒙古'], ['锡林郭勒', '内蒙古'], ['阿里', '西藏'], ['日喀则', '西藏'],
+      ['抚顺', '辽宁'], ['忻州', '山西'], ['定西', '甘肃'], ['烟台', '山东'],
+      ['通化', '吉林'], ['牡丹江', '黑龙江'], ['绵阳', '四川'], ['湛江', '广东'],
+      ['南平', '福建'], ['济宁', '山东'], ['驻马店', '河南'], ['伊犁', '新疆'],
+      ['茂名', '广东'], ['张家口', '河北'], ['周口', '河南'], ['运城', '山西'],
+      ['北海', '广西'], ['淮南', '安徽'], ['宝鸡', '陕西'], ['江门', '广东'],
+      ['吴忠', '宁夏'], ['马鞍山', '安徽'], ['三亚', '海南'], ['红河', '云南'],
+      ['黄山', '安徽'], ['葫芦岛', '辽宁'],
+    ];
+    for (const [city, provPrefix] of expectedPrcProvs) {
+      const st = prcDyn.settlements.find((s) => s.ancient === city);
+      assert(st, `Missing PRC settlement ${city}`);
+      const loc = ctrl._resolveModernLocationAt(st.coord[0], st.coord[1]);
+      assert(
+        loc.inModernChina && loc.modernTitle.includes(provPrefix),
+        `PRC ${city} at ${JSON.stringify(st.coord)} must lie inside ${provPrefix}, got ${JSON.stringify(loc)}`
+      );
+    }
+
+    const sepChecks = [
+      ['赤峰', 'wudai', '上京临潢府', 150],
+      ['锡林郭勒', 'yuan', '上都', 150],
+      ['阿里', 'tang', '象雄', 120],
+      ['日喀则', 'yuan', '萨迦', 80],
+      ['烟台', 'tang', '登州', 60],
+      ['济宁', 'zhanguo', '曲阜', 35],
+      ['三亚', 'qing', '崖州', 30],
+      ['抚顺', 'ming', '赫图阿拉', 60],
+    ];
+    for (const [prcCity, dk, ancCity, minKm] of sepChecks) {
+      const pSt = prcDyn.settlements.find((s) => s.ancient === prcCity);
+      const aSt = (dynasties.find((d) => d.key === dk).settlements || []).find((s) => s.ancient === ancCity);
+      assert(pSt && aSt, `Missing pair ${prcCity} / ${dk}:${ancCity}`);
+      const dKm = ctrl.projector.greatCircleKm(pSt.coord, aSt.coord);
+      assert(
+        dKm > minKm,
+        `Expected PRC ${prcCity} and ${dk}:${ancCity} to be >${minKm} km apart, got ${dKm.toFixed(1)} km`
+      );
+    }
+
+    for (const d of dynasties) {
+      if (d.key === 'roc' || d.key === 'prc') continue;
+      for (const s of d.settlements || []) {
+        if (!s.modern || !s.coord) continue;
+        const prcHit = ctrl._resolveEraPlaceAt(s.coord[0], s.coord[1], prcDyn, null, null, undefined, 2026);
+        const modRoot = s.modern.split(/[·/、]/)[0].trim();
+        const gotAnc = prcHit.near && prcHit.near.s && prcHit.near.s.ancient;
+        assert(
+          !gotAnc || s.modern.includes(gotAnc) || gotAnc.includes(modRoot),
+          `${d.key}:${s.ancient} (modern="${s.modern}") mismatched PRC city "${gotAnc}"`
+        );
+      }
+    }
+
+    const lingzhouHit = ctrl.resolvePlace('灵州', 2026);
+    assert(
+      lingzhouHit && lingzhouHit.modern === '宁夏银川灵武',
+      `灵州 must resolve to 宁夏银川灵武, got ${JSON.stringify(lingzhouHit)}`
+    );
+    const dengzhouHit = ctrl.resolvePlace('登州', 2026);
+    assert(
+      dengzhouHit && dengzhouHit.modern === '山东烟台蓬莱',
+      `登州 must resolve to 山东烟台蓬莱, got ${JSON.stringify(dengzhouHit)}`
+    );
   }
 
 }

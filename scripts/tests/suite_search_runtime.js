@@ -308,6 +308,27 @@ async function runSearchRuntimeSuite(ctx) {
         "The 1598 person's landmark must preserve the independently dated preface in both languages"
       );
 
+      const simaqian = ctrl._resolvePersonProfile('司马迁');
+      const hanwudi = ctrl._resolvePersonProfile('汉武帝');
+      const simaEvents = ctrl._collectPersonEvents(simaqian);
+      const wuEvents = ctrl._collectPersonEvents(hanwudi);
+      assert.deepStrictEqual(
+        Array.from(simaEvents, (ev) => [ev.year, ev.siteZh]),
+        [[-145, '夏阳龙门（韩城）'], [-126, '会稽（绍兴）'], [-110, '河洛之间'], [-104, '长安'], [-99, '长安'], [-91, '长安']],
+        'Sima Qian must keep six ordered events, with the third stop in Heluo, not on Mount Tai'
+      );
+      assert.strictEqual(simaEvents[2].journeySourceKey, 'journey:simaqian:-110');
+      assert(simaEvents[2].textZh.includes('具体会面地点未详') && simaEvents[2].textEn.includes('exact meeting site is unknown'));
+      const taishan = wuEvents.find((ev) => ev.year === -110 && ev.siteZh === '泰山');
+      assert.strictEqual(wuEvents.length, 23);
+      assert(taishan && taishan.month === 4 && !taishan.textZh.includes('司马'), 'Emperor Wu retains the distinct Mount Tai rites');
+      assert(!Object.hasOwn(simaqian.stops[0], 'month'), 'The Heluo meeting has no independently established month');
+      const comparedSimaWu = ctrl._buildPersonTracksAndEvents([simaqian, hanwudi]);
+      for (const site of ['河洛之间', '泰山']) {
+        const stop = comparedSimaWu.events.find((ev) => ev.year === -110 && ev.siteZh === site);
+        assert(stop && !stop.isSharedEncounter, `Sima Qian and Emperor Wu must not merge their distinct -110 BCE stops at ${site}`);
+      }
+
       const yuxiProfile = ctrl._resolvePersonProfile('传国玉玺');
       assert(
         yuxiProfile && yuxiProfile.isRelic && ctrl._resolvePersonProfile('玉玺') === yuxiProfile && ctrl._resolvePersonProfile('和氏璧') === yuxiProfile,
@@ -1638,21 +1659,43 @@ async function runSearchRuntimeSuite(ctx) {
                   'Era challenge must update #challenge-mode-title'
                 );
 
-                // Verify wheel nudge and vertical-pull precision scrubbing on #era-ruler-track
+                // Verify wheel nudge, vertical-pull precision scrubbing, first-drag pull hint, and press-and-hold nudge
                 const dockEl = getQuizEl('era-quiz-dock');
                 const trackListeners = new Map();
+                const nudgeListeners = new Map();
                 const mobBubbleStub = makeQuizEl('div');
                 const floatBubbleStub = makeQuizEl('div');
+                const pullHintStub = makeQuizEl('div');
+                pullHintStub.classList.add('is-hidden');
+                const nudgeBtnStub = makeQuizEl('button');
+                nudgeBtnStub.dataset = { delta: '-10' };
+                nudgeBtnStub.addEventListener = (type, fn) => nudgeListeners.set(type, fn);
                 const trackStub = makeQuizEl('div');
                 trackStub.getBoundingClientRect = () => ({ left: 100, top: 700, width: 400, height: 34 });
                 trackStub.addEventListener = (type, fn) => trackListeners.set(type, fn);
                 const origDockQS = dockEl.querySelector;
+                const origDockQSA = dockEl.querySelectorAll;
                 dockEl.querySelector = (sel) => {
                   if (sel === '#era-ruler-track') return trackStub;
                   if (sel === '.era-mobile-bubble') return mobBubbleStub;
                   if (sel === '.era-float-bubble') return floatBubbleStub;
+                  if (sel === '.era-pull-hint') return pullHintStub;
                   return null;
                 };
+                dockEl.querySelectorAll = (sel) => {
+                  if (sel === '.era-nudge-btn') return [nudgeBtnStub];
+                  return [];
+                };
+                const savedEraStorage = sandbox.localStorage;
+                const savedEraWidth = sandbox.window.innerWidth;
+                const eraMemStore = new Map();
+                sandbox.localStorage = {
+                  getItem: (k) => (eraMemStore.has(k) ? eraMemStore.get(k) : null),
+                  setItem: (k, v) => eraMemStore.set(k, String(v)),
+                };
+                qCtrl._eraPullHintSeen = undefined;
+                qCtrl._eraPullHintDragCount = 0;
+
                 qCtrl._renderEraDock();
                 const wheelFn = trackListeners.get('wheel');
                 assert.strictEqual(typeof wheelFn, 'function', 'Era ruler must bind wheel nudge handler');
@@ -1680,13 +1723,62 @@ async function runSearchRuntimeSuite(ctx) {
                 const pDown = trackListeners.get('pointerdown');
                 const pMove = trackListeners.get('pointermove');
                 const pUp = trackListeners.get('pointerup');
+
+                // Desktop width (> 900px) must neither show .era-pull-hint nor burn the 2-drag cap
+                sandbox.window.innerWidth = 1280;
                 pDown({ clientX: 300, clientY: 715, cancelable: true, pointerId: 1, preventDefault: () => {} });
+                assert.strictEqual(
+                  pullHintStub.classList.contains('is-hidden'),
+                  true,
+                  'Desktop width must keep .era-pull-hint hidden'
+                );
+                pMove({ clientX: 340, clientY: 715 });
+                pUp();
+                assert.strictEqual(
+                  eraMemStore.has('jiangshan_seen_era_pull_hint'),
+                  false,
+                  'Desktop drag must not persist jiangshan_seen_era_pull_hint'
+                );
+
+                // Mobile width (<= 900px): 2 quick taps (0px move) must not burn the 2-drag hint cap
+                sandbox.window.innerWidth = 375;
+                for (let tap = 0; tap < 2; tap++) {
+                  pDown({ clientX: 300, clientY: 715, cancelable: true, pointerId: 2 + tap, preventDefault: () => {} });
+                  assert.strictEqual(
+                    pullHintStub.classList.contains('is-hidden'),
+                    false,
+                    'Mobile pointerdown before seen must reveal .era-pull-hint'
+                  );
+                  pUp();
+                }
+                assert.strictEqual(
+                  eraMemStore.has('jiangshan_seen_era_pull_hint'),
+                  false,
+                  'Quick taps (<12px move) must not mark pull hint seen'
+                );
+
+                pDown({ clientX: 300, clientY: 715, cancelable: true, pointerId: 5, preventDefault: () => {} });
+                assert.strictEqual(
+                  pullHintStub.classList.contains('is-hidden'),
+                  false,
+                  'First real mobile drag on era ruler must reveal .era-pull-hint'
+                );
                 const directStartYr = qCtrl.challenge.guessYear;
                 const directAt340 = qCtrl._eraPctToYear(((340 - 100) / 400) * 100);
                 // Pull 45px above track top (fine 1/4x scrubbing) while moving +40px horizontally
                 pMove({ clientX: 340, clientY: 655 });
                 const fineYr = qCtrl.challenge.guessYear;
                 assert.strictEqual(trackStub.dataset.precision, 'fine', 'Pulling 45px up must enter fine scrubbing tier');
+                assert.strictEqual(
+                  pullHintStub.classList.contains('is-hidden'),
+                  true,
+                  'Entering fine scrubbing must hide .era-pull-hint and mark it seen'
+                );
+                assert.strictEqual(
+                  eraMemStore.get('jiangshan_seen_era_pull_hint'),
+                  '1',
+                  'Entering fine scrubbing must persist pull hint dismissal in localStorage'
+                );
                 assert(
                   fineYr > directStartYr && fineYr < directAt340,
                   `Fine scrubbing must move slower than direct 1:1 (start=${directStartYr}, fine=${fineYr}, direct340=${directAt340})`
@@ -1695,7 +1787,73 @@ async function runSearchRuntimeSuite(ctx) {
                 pUp();
                 assert.strictEqual(trackStub.dataset.precision, undefined, 'pointerup must clear precision dataset');
                 assert.strictEqual(qCtrl.challenge._precisionTier, 0, 'pointerup must clear _precisionTier');
-                dockEl.querySelector = origDockQS;
+
+                pDown({ clientX: 300, clientY: 715, cancelable: true, pointerId: 6, preventDefault: () => {} });
+                assert.strictEqual(
+                  pullHintStub.classList.contains('is-hidden'),
+                  true,
+                  'Subsequent pointerdown must keep .era-pull-hint hidden after seen'
+                );
+                pUp();
+
+                // Verify press-and-hold repeat on .era-nudge-btn
+                const savedTimers = {
+                  setTimeout: sandbox.setTimeout,
+                  clearTimeout: sandbox.clearTimeout,
+                  setInterval: sandbox.setInterval,
+                  clearInterval: sandbox.clearInterval,
+                };
+                let fakeTimerSeq = 1;
+                const fakeTimeouts = new Map();
+                const fakeIntervals = new Map();
+                sandbox.setTimeout = (fn) => {
+                  const id = fakeTimerSeq++;
+                  fakeTimeouts.set(id, fn);
+                  return id;
+                };
+                sandbox.clearTimeout = (id) => fakeTimeouts.delete(id);
+                sandbox.setInterval = (fn) => {
+                  const id = fakeTimerSeq++;
+                  fakeIntervals.set(id, fn);
+                  return id;
+                };
+                sandbox.clearInterval = (id) => fakeIntervals.delete(id);
+                try {
+                  qCtrl.challenge.guessYear = 800;
+                  // Quick tap (no hold timer fired): onclick shifts once by -10
+                  nudgeListeners.get('pointerdown')({ button: 0, pointerId: 10 });
+                  nudgeListeners.get('pointerup')();
+                  assert.strictEqual(fakeTimeouts.size, 0, 'pointerup before 350ms must cancel hold timeout');
+                  nudgeBtnStub.onclick();
+                  assert.strictEqual(qCtrl.challenge.guessYear, 790, 'Quick tap must shift -10 once');
+
+                  // Long press >= 350ms: fires hold delay + 2 repeat ticks, suppresses trailing click
+                  nudgeListeners.get('pointerdown')({ button: 0, pointerId: 11 });
+                  assert.strictEqual(fakeTimeouts.size, 1, 'pointerdown must schedule hold delay timer');
+                  const delayFn = Array.from(fakeTimeouts.values())[0];
+                  fakeTimeouts.clear();
+                  delayFn();
+                  assert.strictEqual(nudgeBtnStub.classList.contains('is-holding'), true, 'Hold must add .is-holding');
+                  assert.strictEqual(qCtrl.challenge.guessYear, 780, 'Initial hold trigger must shift -10');
+                  assert.strictEqual(fakeIntervals.size, 1, 'Hold must start repeat interval');
+                  const repeatFn = Array.from(fakeIntervals.values())[0];
+                  repeatFn();
+                  repeatFn();
+                  assert.strictEqual(qCtrl.challenge.guessYear, 760, 'Repeat interval ticks must shift -10 continuously');
+                  nudgeListeners.get('pointerup')();
+                  assert.strictEqual(fakeIntervals.size, 0, 'pointerup must clear repeat interval');
+                  assert.strictEqual(nudgeBtnStub.classList.contains('is-holding'), false, 'pointerup must clear .is-holding');
+                  nudgeBtnStub.onclick();
+                  assert.strictEqual(qCtrl.challenge.guessYear, 760, 'Trailing click after hold repeat must be suppressed');
+                  nudgeBtnStub.onclick();
+                  assert.strictEqual(qCtrl.challenge.guessYear, 750, 'Next normal click after suppression must work');
+                } finally {
+                  Object.assign(sandbox, savedTimers);
+                  sandbox.localStorage = savedEraStorage;
+                  sandbox.window.innerWidth = savedEraWidth;
+                  dockEl.querySelector = origDockQS;
+                  dockEl.querySelectorAll = origDockQSA;
+                }
               }
 
               assert.strictEqual(
@@ -1944,6 +2102,175 @@ async function runSearchRuntimeSuite(ctx) {
               `Quiz round for "${s.ancient}" (${pick.dynasty.key}) vanishes in ${s.vanish} but opens on ${qCtrl.year}`
             );
           }
+
+          // Pinpoint Quiz reverse-lookup ("你的落点") across settlement, polity/region, sea, and bullseye
+          qCtrl.provinces = provinces;
+          const tangChangan = tangDyn.settlements.find((s) => s.ancient === '长安');
+          assert(tangChangan, 'Expected Tang Chang\'an settlement for quiz reverse-lookup test');
+          qCtrl.locale = 'zh';
+          qCtrl.startChallenge();
+          qCtrl.challenge.deck = [{ dynasty: tangDyn, settlement: tangChangan, tier: 0 }];
+          qCtrl.challenge.index = 0;
+          qCtrl.presentChallengeRound();
+
+          // 1. Clicking Luoyang on a Chang'an question -> shows Luoyang in zh, en, zh-tw
+          const [lyX, lyY] = qCtrl.projector.toScreen(112.45, 34.62);
+          qCtrl._evaluateLocateClick(lyX, lyY);
+          const verdictHtmlZh = getQuizEl('challenge-verdict').innerHTML;
+          assert(
+            verdictHtmlZh.includes('你的落点：') && verdictHtmlZh.includes('洛阳'),
+            `Expected ZH guess place to mention 洛阳, got: ${verdictHtmlZh}`
+          );
+          qCtrl.locale = 'en';
+          qCtrl._renderChallengeAnsweredVerdict();
+          const verdictHtmlEn = getQuizEl('challenge-verdict').innerHTML;
+          assert(
+            verdictHtmlEn.includes('Your pin:') && verdictHtmlEn.includes('Luoyang'),
+            `Expected EN guess place to mention Luoyang, got: ${verdictHtmlEn}`
+          );
+          qCtrl.locale = 'zh-tw';
+          qCtrl._renderChallengeAnsweredVerdict();
+          const verdictHtmlTw = getQuizEl('challenge-verdict').innerHTML;
+          assert(
+            verdictHtmlTw.includes('你的落點：') && verdictHtmlTw.includes('洛陽'),
+            `Expected ZH-TW guess place to mention 洛陽, got: ${verdictHtmlTw}`
+          );
+
+          // 2. Clicking deep inside Tibetan Plateau far from settlements -> polity + compass sub-region
+          qCtrl.locale = 'zh';
+          qCtrl.challenge.answered = false;
+          const [tibetX, tibetY] = qCtrl.projector.toScreen(85.0, 32.0);
+          qCtrl._evaluateLocateClick(tibetX, tibetY);
+          const tibetVerdictZh = getQuizEl('challenge-verdict').innerHTML;
+          assert(
+            tibetVerdictZh.includes('吐蕃境内（今西藏西部）'),
+            `Expected Western Tibet click to resolve 吐蕃境内（今西藏西部）, got: ${tibetVerdictZh}`
+          );
+          qCtrl.locale = 'en';
+          qCtrl._renderChallengeAnsweredVerdict();
+          const tibetVerdictEn = getQuizEl('challenge-verdict').innerHTML;
+          assert(
+            tibetVerdictEn.includes('Tibetan Empire territory (western Tibet)'),
+            `Expected Western Tibet EN click to resolve western Tibet, got: ${tibetVerdictEn}`
+          );
+
+          // 2b. Clicking Nagqu in northern Tibet -> polity + modern prefecture-level city
+          qCtrl.locale = 'zh';
+          qCtrl.challenge.answered = false;
+          const [nagquX, nagquY] = qCtrl.projector.toScreen(92.1, 31.5);
+          qCtrl._evaluateLocateClick(nagquX, nagquY);
+          assert(
+            getQuizEl('challenge-verdict').innerHTML.includes('吐蕃境内（今西藏那曲）'),
+            `Expected Nagqu click to resolve 吐蕃境内（今西藏那曲）, got: ${getQuizEl('challenge-verdict').innerHTML}`
+          );
+          qCtrl.locale = 'en';
+          qCtrl._renderChallengeAnsweredVerdict();
+          assert(
+            getQuizEl('challenge-verdict').innerHTML.includes('Tibetan Empire territory (Nagqu, Tibet)'),
+            `Expected Nagqu EN click to resolve Nagqu, Tibet, got: ${getQuizEl('challenge-verdict').innerHTML}`
+          );
+
+          // 2c. Mainland circuit·prefecture + modern city (Hubei Enshi in Tang)
+          qCtrl.locale = 'zh';
+          qCtrl.challenge.answered = false;
+          const [enshiX, enshiY] = qCtrl.projector.toScreen(109.5, 30.3);
+          qCtrl._evaluateLocateClick(enshiX, enshiY);
+          const enshiVerdict = getQuizEl('challenge-verdict').innerHTML;
+          assert(
+            enshiVerdict.includes('黔中道') && enshiVerdict.includes('恩施'),
+            `Expected Enshi click to resolve 黔中道 and 恩施, got: ${enshiVerdict}`
+          );
+
+          // 2d. Neighbor country deduplication & zero nested parens (Kyoto & Pyongyang in Tang)
+          qCtrl.locale = 'zh';
+          qCtrl.challenge.answered = false;
+          const [kyotoX, kyotoY] = qCtrl.projector.toScreen(135.7, 35.0);
+          qCtrl._evaluateLocateClick(kyotoX, kyotoY);
+          const kyotoVerdict = getQuizEl('challenge-verdict').innerHTML;
+          assert(
+            kyotoVerdict.includes('日本') && !kyotoVerdict.includes('（今日本）'),
+            `Expected Kyoto click not to duplicate （今日本）, got: ${kyotoVerdict}`
+          );
+          qCtrl.locale = 'en';
+          qCtrl.challenge.answered = false;
+          const [pyX, pyY] = qCtrl.projector.toScreen(125.7, 39.0);
+          qCtrl._evaluateLocateClick(pyX, pyY);
+          const pyGuessText = qCtrl._describeLocateGuess(
+            [125.7, 39.0],
+            qCtrl.challenge.deck[0],
+            1500
+          );
+          assert(
+            pyGuessText.includes('Silla territory (Korea)') && !pyGuessText.includes('(('),
+            `Expected Pyongyang EN guess without nested parens, got: ${pyGuessText}`
+          );
+
+          // 2e. Clicking right on Weinan [109.54, 34.26] (56 km E of Chang'an) -> 渭南, not across-mountain 商州
+          qCtrl.locale = 'zh';
+          qCtrl.challenge.answered = false;
+          const [wnX, wnY] = qCtrl.projector.toScreen(109.54, 34.26);
+          qCtrl._evaluateLocateClick(wnX, wnY);
+          const wnVerdict = getQuizEl('challenge-verdict').innerHTML;
+          assert(
+            wnVerdict.includes('渭南') && !wnVerdict.includes('商州'),
+            `Expected Weinan click to resolve 渭南 instead of across-mountain 商州, got: ${wnVerdict}`
+          );
+
+          // 2f. Western Han Lelang [125.7, 39.0] -> flat parens without nesting, EN without double spaces
+          const xihanDynTest = dynasties.find((d) => d.key === 'xihan');
+          const lelangPick = { dynasty: xihanDynTest, settlement: xihanDynTest.settlements[0], tier: 0 };
+          qCtrl.year = xihanDynTest.focusYear;
+          qCtrl.locale = 'zh';
+          const lelangZh = qCtrl._describeLocateGuess([125.3, 39.0], lelangPick, 900);
+          qCtrl.locale = 'en';
+          const lelangEn = qCtrl._describeLocateGuess([125.3, 39.0], lelangPick, 900);
+          assert(
+            lelangZh.includes('平壤·朝鲜') && !/（[^）]*（/.test(lelangZh),
+            `Expected flattened ZH paren for Lelang, got: ${lelangZh}`
+          );
+          assert(
+            lelangEn.includes('Pyongyang, Korea') && !lelangEn.includes('  ') && !/\([^)]*\(/.test(lelangEn),
+            `Expected flattened EN paren for Lelang, got: ${lelangEn}`
+          );
+
+          // 3. Clicking open sea -> 海域 / Offshore; inland outside realms -> 境外 / Outside realms
+          qCtrl.year = 741;
+          qCtrl.locale = 'zh';
+          qCtrl.challenge.answered = false;
+          const [seaX, seaY] = qCtrl.projector.toScreen(132.0, 24.0);
+          qCtrl._evaluateLocateClick(seaX, seaY);
+          assert(
+            getQuizEl('challenge-verdict').innerHTML.includes('你的落点：海域<'),
+            `Expected offshore ZH fallback 海域, got: ${getQuizEl('challenge-verdict').innerHTML}`
+          );
+          qCtrl.locale = 'en';
+          qCtrl._renderChallengeAnsweredVerdict();
+          assert(
+            getQuizEl('challenge-verdict').innerHTML.includes('Your pin: Offshore<'),
+            `Expected offshore EN fallback Offshore, got: ${getQuizEl('challenge-verdict').innerHTML}`
+          );
+          const suiDynTest = dynasties.find((d) => d.key === 'sui');
+          const suiPick = { dynasty: suiDynTest, settlement: suiDynTest.settlements[0], tier: 0 };
+          qCtrl.year = suiDynTest.focusYear;
+          qCtrl.locale = 'zh';
+          const inlandZh = qCtrl._describeLocateGuess([98.0, 51.0], suiPick, 1800);
+          qCtrl.locale = 'en';
+          const inlandEn = qCtrl._describeLocateGuess([98.0, 51.0], suiPick, 1800);
+          assert.strictEqual(inlandZh, '境外', `Expected inland outside-realms ZH fallback 境外, got: ${inlandZh}`);
+          assert.strictEqual(inlandEn, 'Outside realms', `Expected inland outside-realms EN fallback, got: ${inlandEn}`);
+
+          // 4. Bullseye click (<= 30 km) -> omit redundant guess place line
+          qCtrl.year = 741;
+          qCtrl.locale = 'zh';
+          qCtrl.challenge.answered = false;
+          const [caX, caY] = qCtrl.projector.toScreen(...tangChangan.coord);
+          qCtrl._evaluateLocateClick(caX, caY);
+          assert.strictEqual(
+            getQuizEl('challenge-verdict').innerHTML.includes('challenge-guess-place'),
+            false,
+            `Expected bullseye click not to render .challenge-guess-place, got: ${getQuizEl('challenge-verdict').innerHTML}`
+          );
+
           qCtrl.stopChallenge();
         }
         assert.strictEqual(ctrl.trTerm('南郑'), 'Nanzheng');
@@ -4283,11 +4610,19 @@ async function runSearchRuntimeSuite(ctx) {
           cssSrc.includes('box-shadow: inset 3px 0 0 var(--vermilion)'),
         'css/style.css must differentiate #milestone-list li hover from .is-current (#299)'
       );
+      assert(
+        /#milestone-list li\.polity-empty\s*\{[^}]*pointer-events:\s*none/s.test(cssSrc),
+        'css/style.css must disable pointer-events on #milestone-list li.polity-empty'
+      );
       const appSrc = fs.readFileSync(path.join(ROOT, 'js', 'app.js'), 'utf8');
       assert(
         appSrc.includes('this._suppressChronicleAutoScroll = true') &&
           appSrc.includes('const suppressCenterScroll = Boolean(this._suppressChronicleAutoScroll)'),
         'js/app.js must suppress forced center-scrolling when clicking a visible item in #milestone-list (#299)'
+      );
+      assert(
+        !appSrc.includes("li.className = 'polity-empty';\n          li.innerHTML = `<span class=\"ev-yr\">—</span>"),
+        'js/app.js must render polity-empty as plain text without an event-row dash span'
       );
     }
 
@@ -4300,7 +4635,7 @@ async function runSearchRuntimeSuite(ctx) {
       const text316 = html316.replace(/<[^>]+>/g, '');
       assert.strictEqual(
         text316,
-        '据《资治通鉴》卷89、91 《晋书》卷108',
+        '据《资治通鉴》卷89、91 《晋书》卷86、108',
         'xijin:316 source line omits repeated 卷 per work, in citation order'
       );
       assert(!html316.includes('<a '), 'the line is plain text: Wikisource is unreachable for many readers');
@@ -5577,9 +5912,7 @@ async function runSearchRuntimeSuite(ctx) {
     t.FakeApp.prototype.openAnnotateBar = function () {};
     t.FakeApp.prototype._createPinItem = function () {};
     app.openAnnotateBar();
-    app._annot = { markerStyle: 'flag' };
-    app._createPinItem();
-    app._annot.markerStyle = 'drop';
+    app._annot = {};
     app._createPinItem();
 
     app.openPersonChronicle([{ key: 'sushi' }]);
@@ -5666,7 +5999,6 @@ async function runSearchRuntimeSuite(ctx) {
         'feat/quiz_era_finish': 2,
         'feat/annot:open': 1,
         'feat/annot:flag': 1,
-        'feat/annot:drop': 1,
         'feat/person:sushi': 1,
         'feat/multi:dufu.libai': 1,
         'feat/story:anshi': 1,
@@ -6329,6 +6661,7 @@ async function runSearchRuntimeSuite(ctx) {
     };
     let shouldFailLazy = true;
     let recoveredGenArgs = null;
+    let retryAttempts = 0;
     const offCtrl = Object.assign(Object.create(OfflineClass.prototype), {
       locale: 'zh',
       activeCustomRoute: null,
@@ -6338,6 +6671,7 @@ async function runSearchRuntimeSuite(ctx) {
       _syncMobileOverlayState: () => {},
       _lazyAssetUrl: (relPath, key) => `${relPath}?v=${key}`,
       _loadScriptOnce() {
+        retryAttempts++;
         if (!shouldFailLazy) {
           OfflineClass.prototype.openGenealogyAt = function (lng, lat, label, opts) {
             recoveredGenArgs = [lng, lat, label, opts];
@@ -6360,17 +6694,34 @@ async function runSearchRuntimeSuite(ctx) {
     );
     assert.strictEqual(onlineListeners.size, 1, 'Offline failure must register one online auto-recovery listener');
 
+    // Clicking #act-retry-lazy must disable the button, show 重试中…, and guard double clicks
+    const retryClicks = retryBtnNode._listeners.click || [];
+    assert.strictEqual(retryClicks.length, 1, '#act-retry-lazy must bind a single click handler');
+    const attemptsBeforeClick = retryAttempts;
+    retryBtnNode.disabled = false;
+    retryClicks[0]({ stopPropagation: () => {} });
+    assert.strictEqual(retryBtnNode.disabled, true, '#act-retry-lazy must disable immediately on click');
+    assert.strictEqual(retryBtnNode.textContent, '重试中…', '#act-retry-lazy must show 重试中… while loading');
+    assert.strictEqual(retryAttempts, attemptsBeforeClick + 1, 'First click must invoke retryFn once');
+    retryClicks[0]({ stopPropagation: () => {} });
+    assert.strictEqual(retryAttempts, attemptsBeforeClick + 1, 'Second click while disabled must not re-trigger retryFn');
+    await Promise.resolve();
+
     offCtrl.closeGenealogyCard();
     assert.strictEqual(onlineListeners.size, 0, 'closeGenealogyCard must clear pending online auto-retry listener');
     assert(removedCount >= 1, 'closeGenealogyCard must remove the online listener from window');
 
     await offCtrl._openGenealogy(108.94, 34.26, '长安');
     assert.strictEqual(onlineListeners.size, 1);
+    retryBtnNode.disabled = false;
+    retryBtnNode.textContent = '重试';
     shouldFailLazy = false;
     for (const fn of Array.from(onlineListeners)) {
       onlineListeners.delete(fn);
       await fn();
     }
+    assert.strictEqual(retryBtnNode.disabled, true, 'Online auto-retry must also disable #act-retry-lazy');
+    assert.strictEqual(retryBtnNode.textContent, '重试中…', 'Online auto-retry must update #act-retry-lazy to 重试中…');
     assert.deepStrictEqual(
       JSON.parse(JSON.stringify(recoveredGenArgs)),
       [108.94, 34.26, '长安', {}],
@@ -6855,6 +7206,22 @@ async function runSearchRuntimeSuite(ctx) {
       ctrl.activeTraceLabel = '长安';
       assert(ctrl._buildFeedbackContext().includes('长安'), 'Feedback context must include traced place label');
       assert(!appCode.includes('this.endChallenge'), 'atlas_annotate.js must call stopChallenge(), not nonexistent endChallenge()');
+      {
+        const annotSrc = fs.readFileSync(path.join(ROOT, 'js', 'atlas_annotate.js'), 'utf8');
+        assert(
+          !annotSrc.includes('annotate-marker-menu') &&
+            !annotSrc.includes('annot-marker-drop') &&
+            !annotSrc.includes('annot-caret'),
+          'atlas_annotate.js must not retain removed drop marker style or marker submenu'
+        );
+        const styleSrc = fs.readFileSync(path.join(ROOT, 'css', 'style.css'), 'utf8');
+        assert(!styleSrc.includes('#annotate-marker-menu'), 'css/style.css must remove #annotate-marker-menu styles');
+        const mobileBlock = styleSrc.slice(styleSrc.indexOf('@media (max-width: 900px)'));
+        assert(
+          /#act-person-compare\s*\{\s*display:\s*none;\s*\}/.test(mobileBlock),
+          'css/style.css must hide #act-person-compare inside @media (max-width: 900px)'
+        );
+      }
       assert(!fs.existsSync(path.join(ROOT, '_shot_144.html')), 'Temporary _shot_144.html must not exist at repo root');
 
       // 10. P2 regression guards: synthetic milestone badges, Mercator/coord bounds, embed year-0 & step clamp,

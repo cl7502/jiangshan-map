@@ -129,16 +129,32 @@
       }
       let bestCity = null;
       let bestKm = 28;
+      const idRoot = identityModern ? String(identityModern).split(/[·/、]/)[0].trim() : '';
+      const modLoc = idRoot ? this._resolveModernLocationAt(lng, lat) : null;
+      const modProv = modLoc && modLoc.modernTitle ? modLoc.modernTitle : '';
+      const matchesIdentityModern = (rawModern) => {
+        if (!rawModern) return false;
+        const cleanMod = this._stripModernProvincePrefix(
+          String(rawModern).replace(/（.*?）|\(.*?\)/g, '').trim(),
+          modProv
+        );
+        const mRoot = cleanMod.split(/[·/、]/)[0].trim();
+        return Boolean(
+          (idRoot &&
+            mRoot &&
+            (mRoot === idRoot ||
+              cleanMod === identityModern ||
+              identityModern.startsWith(mRoot) ||
+              mRoot.startsWith(idRoot))) ||
+            (modProv && modProv.endsWith('市') && mRoot && modProv.startsWith(mRoot))
+        );
+      };
       for (const c of HistoricalAtlasController.CITY_LORE) {
         if (!Array.isArray(c.coord)) continue;
         const km = this.projector.greatCircleKm([lng, lat], c.coord);
-        const modMatch =
-          identityModern &&
-          c.modern &&
-          (c.modern === identityModern ||
-            identityModern.startsWith(c.modern) ||
-            c.modern.startsWith(identityModern)) &&
-          km <= 42;
+        const isSameModern = matchesIdentityModern(c.modern);
+        if (idRoot && !isSameModern && km > 5) continue;
+        const modMatch = isSameModern && km <= 42;
         if (km <= bestKm || (modMatch && km < bestKm + 15)) {
           bestKm = Math.min(bestKm, km);
           bestCity = c;
@@ -155,21 +171,35 @@
         };
       }
 
+      const isSamePlaceNear = (near) =>
+        Boolean(
+          near &&
+            near.km < 25 &&
+            (!idRoot ||
+              near.km <= 5 ||
+              !near.s ||
+              !near.s.modern ||
+              matchesIdentityModern(near.s.modern))
+        );
       const preModRows = rowsData
-        ? rowsData.filter(
-            (r) => r.d && r.d.key !== 'roc' && r.d.key !== 'prc' && r.near && r.near.km < 25
-          )
+        ? rowsData.filter((r) => r.d && r.d.key !== 'roc' && r.d.key !== 'prc' && isSamePlaceNear(r.near))
         : (this.dynasties || [])
             .filter((dyn) => dyn.key !== 'roc' && dyn.key !== 'prc')
             .map((dyn) => ({
               d: dyn,
               near: this._findNearestSettlement(dyn.settlements, lng, lat, 25),
             }))
-            .filter((r) => r.near && r.near.km < 25);
-      const gazHit =
-        HistoricalAtlasController.PLACE_GAZETTEER.find(
-          (g) => Array.isArray(g.coord) && this.projector.greatCircleKm([lng, lat], g.coord) <= 22
-        ) || null;
+            .filter((r) => isSamePlaceNear(r.near));
+      let gazHit = null;
+      let gazHitKm = 22.0001;
+      for (const g of HistoricalAtlasController.PLACE_GAZETTEER) {
+        if (!Array.isArray(g.coord)) continue;
+        const km = this.projector.greatCircleKm([lng, lat], g.coord);
+        if (km >= gazHitKm) continue;
+        if (idRoot && km > 5 && g.modern && !matchesIdentityModern(g.modern)) continue;
+        gazHitKm = km;
+        gazHit = g;
+      }
 
       const isEn = this.locale === 'en';
       const modCompareEn = identityModern
@@ -263,7 +293,12 @@
           const regs = r.regionObjs || [];
           const prefs = r.prefObjs || [];
           for (const p of prefs) addAncName(p.title);
-          const items = [...regs, ...prefs];
+          const seenItemTitles = new Set();
+          const items = [...regs, ...prefs].filter((x) => {
+            if (!x || !x.title || seenItemTitles.has(x.title)) return false;
+            seenItemTitles.add(x.title);
+            return true;
+          });
           if (!items.length && !r.polityHit) continue;
           const remZh = items.length ? `属${items.map((x) => x.title).join('·')}` : `属${r.polityHit}`;
           const dynZh = r.d.title;
@@ -638,13 +673,31 @@
         const twin = d.settlements.find((s) => s.coord[0] === x && s.coord[1] === y && !offMap(s));
         if (twin) near = { s: twin, km: near.km };
       }
+      const closestModernMatchesNear = (cMod, nMod) => {
+        const cleanRoot = (raw) =>
+          this._stripModernProvincePrefix(
+            String(raw || '').replace(/（.*?）|\(.*?\)/g, '').trim(),
+            loc.modernTitle
+          )
+            .split(/[·/、]/)[0]
+            .trim();
+        const cRoot = cleanRoot(cMod);
+        const nRoot = cleanRoot(nMod);
+        return Boolean(
+          cRoot && nRoot && (cRoot === nRoot || cRoot.includes(nRoot) || nRoot.includes(cRoot))
+        );
+      };
       if (
         d &&
         (d.key === 'roc' || d.key === 'prc') &&
         closest &&
         closest.s &&
         closest.s.modern &&
-        (!near || (near.km > 25 && closest.km + 5 < near.km))
+        (!near ||
+          (near.km > 25 && closest.km + 5 < near.km) ||
+          (closest.km <= 5 &&
+            near.km > closest.km + 8 &&
+            !closestModernMatchesNear(closest.s.modern, near.s.modern)))
       ) {
         const rawMod = String(closest.s.modern).replace(/（.*?）|\(.*?\)/g, '').trim();
         const cleanMod = this._stripModernProvincePrefix(rawMod, loc.modernTitle) || rawMod;
@@ -763,7 +816,12 @@
         const nearAnc = near && near.km <= 25 && near.s ? near.s.ancient : '';
         const dynKey = d ? d.key : '';
 
-        if (dynKey === 'sui') {
+        if (
+          (dynKey === 'xihan' || dynKey === 'donghan' || dynKey === 'dongjin') &&
+          ['珠崖郡', '儋耳郡', '朱崖洲'].includes(prefTitle)
+        ) {
+          setReg('交州');
+        } else if (dynKey === 'sui') {
           if (
             [
               '蒋州', '润州', '丹阳郡', '毗陵郡', '吴郡', '吴州', '苏州', '余杭郡', '杭州',
@@ -864,18 +922,28 @@
           }
         }
 
-        if (
+        const fallbackPolities =
+          dynKey === 'sanguo'
+            ? ['魏', '蜀汉', '吴', '刘备', '孙权']
+            : dynKey === 'wudai'
+              ? ['吴', '南唐', '吴越', '前蜀', '后蜀', '南汉', '马楚', '闽', '荆南', '北汉']
+              : [];
+        const canFallbackToNearestRegion =
           regionObjs.length === 0 &&
           polity &&
+          dynKey !== 'zhanguo' &&
           snap.polities &&
           ((snap.polities[0] && polity === snap.polities[0].title) ||
-            ['魏', '蜀', '吴', '南唐', '吴越', '前蜀', '后蜀', '南汉', '楚', '闽', '荆南', '北汉'].includes(
-              polity
-            ))
-        ) {
+            fallbackPolities.includes(polity));
+        if (canFallbackToNearestRegion) {
+          // Only bridge coastal/border slivers (~55 km) within the same polity.
+          const MAX_FALLBACK_D2 = 0.55 * 0.55;
           let bestReg = null;
-          let bestD2 = Infinity;
+          let bestD2 = MAX_FALLBACK_D2;
           for (const reg of snap.regions) {
+            const regAnchor = this._shapeAnchorOrCentroid(reg);
+            const regPol = this._polityAt(regAnchor[0], regAnchor[1], snap);
+            if (regPol && regPol.title !== polity) continue;
             const d2 = this._minVertexDistSq(lng, lat, reg.shape);
             if (d2 < bestD2) {
               bestD2 = d2;

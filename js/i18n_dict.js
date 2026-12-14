@@ -182,7 +182,7 @@ window.EN_LOCALE = {
     "roc": {
       "name": "Republic of China",
       "short": "ROC",
-      "capital": "Beijing → Nanjing",
+      "capital": "Beijing → Nanjing (Wartime: Chongqing)",
       "desc": "The 1911 Xinhai Revolution ended two millennia of imperial rule and founded the Republic in 1912, followed by the Beiyang Warlord Era, the Northern Expedition, the fourteen-year War of Resistance against Japan and the retrocession of Taiwan (1945), and the Civil War (1946–1949)."
     },
     "prc": {
@@ -394,7 +394,7 @@ window.EN_LOCALE = {
       "Chang'an · Jingkou"
     ],
     "xijin:316": [
-      "Han general Liu Yao takes Chang'an and Emperor Min, ending Western Jin as the north splits",
+      "Liu Yao takes Chang'an, ending Western Jin; Former Liang keeps the Western Regions Chief Clerk",
       "Chang'an"
     ],
     "dongjin:317": [
@@ -410,7 +410,7 @@ window.EN_LOCALE = {
       "Wuchang · Jiankang"
     ],
     "dongjin:327": [
-      "Zhang Jun of Former Liang ousts Wuji Colonel Zhao Zhen and founds Gaochang Commandery",
+      "Zhang Jun ousts Zhao Zhen, founds Gaochang Commandery & keeps the Chief Clerk at Loulan",
       "Gaochang (Turpan)"
     ],
     "dongjin:328": [
@@ -974,7 +974,7 @@ window.EN_LOCALE = {
       "Shenyang"
     ],
     "roc:1937": [
-      "Marco Polo Bridge Incident sparks total war; after Shanghai the government moves to Chongqing",
+      "Marco Polo Bridge sparks total war; Shanghai & Nanjing fall, government moves to Chongqing",
       "Lugou Bridge · Shanghai · Chongqing"
     ],
     "roc:1940": [
@@ -1086,8 +1086,8 @@ window.EN_LOCALE = {
       "Hanzhong · Maicheng"
     ],
     "sanguo:222": [
-      "Battle of Yiling: marching east to avenge Guan Yu, Liu Bei is routed by Lu Xun’s fire attack",
-      "Yiling (Yichang)"
+      "Yiling: Lu Xun routs Liu Bei; Cao Wei pacifies Hexi & restores Chief Clerkship",
+      "Yiling (Yichang) · Loulan"
     ],
     "sanguo:225": [
       "Zhuge Liang subdues Meng Huo in Nanzhong, securing Shu Han's southern rear",
@@ -1382,7 +1382,7 @@ window.EN_LOCALE = {
       "Beijing"
     ],
     "ming:1636": [
-      "Hong Taiji proclaims the Great Qing dynasty at Shengjing (Mukden)",
+      "Acclaimed by Southern Mongols, Hong Taiji proclaims the Great Qing at Shengjing",
       "Shengjing (Shenyang)"
     ],
     "qing:1661": [
@@ -2198,7 +2198,7 @@ window.EN_LOCALE = {
       "Jingyang"
     ],
     "qin:-213": [
-      "First Emperor decrees the Burning of Books on Li Si advice, executing scholars next year",
+      "First Emperor decrees the Burning of Books on Li Si's advice, executing scholars next year",
       "Xianyang"
     ],
     "qin:-203": [
@@ -2927,6 +2927,7 @@ window.EN_LOCALE = {
     "通古斯诸部": "Tungusic Peoples",
     "北亚林中诸部": "Siberian Taiga Peoples",
     "北亚诸部": "Northern Steppe Peoples",
+    "南印诸国": "South Indian Kingdoms",
     "南诏": "Nanzhao",
     "六诏": "Six Zhao",
     "爨 · 六诏": "Cuan Clans & Six Zhao",
@@ -4542,6 +4543,11 @@ window.EN_LOCALE = {
     "绥远": "Suiyuan",
     "察哈尔": "Chahar",
     "热河": "Jehol (Rehe)",
+    "热河特别区": "Rehe Special Region",
+    "察哈尔特别区": "Chahar Special Region",
+    "绥远特别区": "Suiyuan Special Region",
+    "川边特别区": "Chuanbian Special Region",
+    "青海地方": "Qinghai Territory",
     "关中（内史）": "Guanzhong (Neishi)",
     "上郡": "Shang Jun",
     "九原郡": "Jiuyuan Jun",
@@ -4693,6 +4699,22 @@ window.EN_LOCALE = {
     "937年段思平建大理国": "Duan Siping founded Dali Kingdom (937 CE)",
     "三川郡治": "Seat of Sanchuan Commandery",
     "三次长沙会战": "Site of the Battles of Changsha",
+    "抗战时期四次长沙会战（前三次大捷）": "Site of four wartime Battles of Changsha (first three victories)",
+    "布山": "Bushan",
+    "布山（桂林）": "Bushan (Guilin)",
+    "桂林郡治": "Seat of Guilin Commandery",
+    "桂平": "Guiping",
+    "吴县": "Wu County",
+    "吴中": "Wuzhong",
+    "陈县": "Chenxian",
+    "陈郡": "Chen Commandery",
+    "陈县（张楚）": "Chenxian (Zhangchu)",
+    "陈胜张楚政权都城": "Capital of Chen Sheng's Zhangchu regime",
+    "西楚霸王项羽都城": "Capital of Hegemon-King Xiang Yu's Western Chu",
+    "曹魏扬州治所，淮南三叛中心": "Seat of Cao Wei's Yangzhou and center of the Three Rebellions in Shouchun",
+    "1926年底至1927年国民政府迁驻武汉；1938年武汉会战": "Nationalist Government seat (late 1926–1927); 1938 Battle of Wuhan",
+    "1929年由奉天改称沈阳；1931年九一八事变": "Renamed Shenyang from Fengtian in 1929; site of the 1931 Mukden Incident",
+    "北京→南京（抗战陪都重庆）": "Beijing → Nanjing (Wartime: Chongqing)",
     "上郡治所": "Seat of Shang Commandery",
     "东吴水军重镇": "Eastern Wu naval stronghold",
     "东扬州治所": "Seat of Dongyang Province",
@@ -5117,8 +5139,10 @@ window.EN_LOCALE = {
     "189—195 年 · 董卓入京与关东诸侯并起": "189–195 CE · Dong Zhuo in the Capital & Rise of the Guandong Coalition",
     "196—197 年 · 曹操迎献帝迁许：吕布据徐州，袁术据淮南称帝": "196–197 CE · Cao Cao Escorts Emperor Xian to Xuchang; Lü Bu Holds Xu Province, Yuan Shu Declares Himself Emperor in Huainan",
     "198—199 年 · 下邳之战：曹操擒吕布尽取徐州，袁术困守淮南，袁绍灭公孙瓒并河北": "198–199 CE · Battle of Xiapi: Cao Cao Takes Xu Province from Lü Bu; Yuan Shao Destroys Gongsun Zan",
-    "200—207 年 · 官渡之战与曹操统一北方": "200–207 CE · Battle of Guandu & Cao Cao Unifying the North",
-    "200 年曹操于官渡之战以少胜多击败袁绍主力，随后平定冀、青、幽、并四州及乌桓，基本统一北方；南方刘表据荆州、刘璋据益州、孙权嗣位统事江东。": "In 200 Cao Cao defeated Yuan Shao against the odds at the Battle of Guandu and went on to pacify Jizhou, Qingzhou, Youzhou, Bingzhou, and the Wuhuan, unifying northern China while Liu Biao held Jingzhou, Liu Zhang held Yizhou, and Sun Quan consolidated Jiangdong.",
+    "200—203 年 · 官渡之战：曹袁黄河对峙与孙权嗣位江东": "200–203 CE · Battle of Guandu: Cao Cao vs. Yuan Shao Across the Yellow River & Sun Quan Succeeds in Jiangdong",
+    "200 年曹操于官渡奇袭乌巢大破袁绍主力，袁术既亡、淮南归曹；同年孙策遇刺，孙权嗣位统事江东。袁绍及其子仍据冀、青、幽、并四州，与曹操隔黄河对峙至 204 年邺城之破。": "In 200 Cao Cao defeated Yuan Shao's main army at Guandu after absorbing Huainan following Yuan Shu's death, while Sun Quan succeeded Sun Ce in Jiangdong. Yuan Shao and his sons retained Ji, Qing, You, and Bing provinces north of the Yellow River until Ye fell in 204.",
+    "204—207 年 · 曹操破邺城与统一北方": "204–207 CE · Capture of Ye & Cao Cao Unifies the North",
+    "204 年曹操引漳水围破邺城、领冀州牧，继而平定青、幽、并三州及乌桓，基本统一北方；南方刘表据荆州、刘璋据益州、孙权统事江东。": "In 204 Cao Cao besieged and captured Ye to become Governor of Jizhou, then pacified Qingzhou, Youzhou, Bingzhou, and the Wuhuan to unify northern China, while Liu Biao held Jingzhou, Liu Zhang held Yizhou, and Sun Quan ruled Jiangdong.",
     "208—210 年 · 赤壁之战：孙刘破曹与刘备据荆州": "208–210 CE · Battle of Red Cliffs: Sun–Liu Alliance & Liu Bei in Jingzhou",
     "211—213 年 · 潼关之战曹操平定关陇": "211–213 CE · Battle of Tong Pass: Cao Cao Secures Guanzhong & Longyou",
     "211 年曹操于潼关大破马超、韩遂联军，收服关中与凉州；孙权遣步骘南下交州，士燮归附，刘备入蜀与刘璋决裂。": "In 211 Cao Cao routed the coalition of Ma Chao and Han Sui at Tong Pass to secure Guanzhong and Liangzhou; Sun Quan sent Bu Zhi south to Jiaozhou where Shi Xie submitted, while Liu Bei broke with Liu Zhang in Sichuan.",
@@ -5152,7 +5176,7 @@ window.EN_LOCALE = {
     "36 — 42 · 光武平蜀后：卢芳降附与交趾二征起兵（40—42）": "36–42 CE · Post-Shu Unification: Lu Fang Surrenders & Jiaozhi Rebellion Breaks Out (40–42)",
     "43 — 48 · 马援南征交趾：平定二征之乱，立铜柱定东汉极南疆界": "43–48 CE · Ma Yuan Pacifies Jiaozhi: Bronze Pillars Mark the Southernmost Han Frontier",
     "220 — 221 · 曹丕代汉称帝：曹魏受禅建立，刘备据益州、孙权据荆扬，辽东公孙氏割据": "220–221 CE · Cao Pi Founds Cao Wei: Wei replaces Han while Liu Bei holds Yizhou, Sun Quan holds Jing-Yang, and Gongsun holds Liaodong",
-    "221 — 228 · 刘备成都称帝建蜀汉：曹魏、蜀汉称帝对峙，孙权据荆扬称吴王，辽东公孙氏割据": "221–228 CE · Liu Bei Founds Shu Han: Cao Wei and Shu Han rival as empires while Sun Quan rules Jing-Yang as King of Wu",
+    "221 — 228 · 蜀汉建国与曹魏复通西域：刘备成都称帝，曹魏平河西并于222年置戊己校尉与西域长史，孙权据荆扬称吴王": "221–228 CE · Shu Han Founded & Cao Wei Reopens Western Regions: Liu Bei Crowned in Chengdu; Cao Wei Pacifies Hexi & Restores Chief Clerkship in 222",
     "229 — 237 · 三国鼎立定型：孙权称帝建吴并迁都建业，曹魏、蜀汉、孙吴三分天下，辽东公孙氏割据": "229–237 CE · Three Kingdoms Complete: Sun Quan proclaims Eastern Wu and moves capital to Jianye alongside Cao Wei, Shu Han & Gongsun Liaodong",
     "238 — 263 · 司马懿平辽东与三国鼎立：曹魏灭公孙渊收复辽东乐浪，与蜀吴三分天下": "238–263 CE · Sima Yi Pacifies Liaodong & Three Kingdoms Tripartite Balance",
     "吐谷浑": "Tuyuhun",
@@ -6250,7 +6274,7 @@ window.EN_LOCALE = {
     "高雷阳道治所，粤西文教与军政首府": "Seat of the Gao-Lei-Yang Circuit and administrative center of western Guangdong",
     "西江航运总汇，光绪二十三年辟梧州为通商口岸": "Premier shipping hub on the Xi River, opened as a treaty port in 1897 CE",
     "光绪三十一年升崖州直隶州，统领海南岛南部四县": "Elevated to Yazhou Directly-Governed Zhou in 1905 CE governing southern Hainan Island",
-    "甘省东路重镇，左宗棠西征平定陕甘回乱驻节于此": "Eastern Gansu stronghold where Zuo Zongtang headquartered his northwest campaign",
+    "甘省东路重镇，同治陕甘战事间左宗棠西征驻节于此": "Eastern Gansu stronghold where Zuo Zongtang headquartered his northwest campaign",
     "陇东粮仓与边防要冲": "Granary and strategic frontier prefecture of eastern Gansu",
     "迤西道重镇，滇缅商道咽喉": "Major prefecture of the Yixi Circuit commanding the Yunnan-Burma trade route",
     "滇南首府，个旧锡矿兴起与滇越铁路支线枢纽": "Premier prefecture of southern Yunnan, hub for Gejiu tin mining and the Yunnan-Vietnam Railway branch",
@@ -6302,6 +6326,13 @@ window.EN_LOCALE = {
     "东莱（不夜）": "Donglai (Buye)",
     "登州府（奇山所）": "Dengzhou Pref. (Qishan Garrison)",
     "登州府（烟台）": "Dengzhou Pref. (Yantai)",
+    "银川·灵武": "Yinchuan (Lingwu)",
+    "银川灵武": "Yinchuan (Lingwu)",
+    "宁夏银川灵武": "Lingwu, Yinchuan, Ningxia",
+    "烟台·蓬莱": "Yantai (Penglai)",
+    "烟台蓬莱": "Yantai (Penglai)",
+    "山东烟台蓬莱": "Penglai, Yantai, Shandong",
+    "三亚·崖州": "Sanya (Yazhou)",
     "齐国胶东海隅重地，齐八神祠“阳主”祠于之罘山": "Coastal stronghold of Qi in Jiaodong; site of the Lord of Yang shrine at Mt. Zhifu",
     "秦始皇三次东巡登临之罘山，立石颂秦德、射杀巨鱼处": "Site where the First Emperor ascended Mt. Zhifu thrice, erected steles, and shot a giant fish",
     "汉高帝置东莱郡，汉武帝东巡登之罘山、筑蓬莱城望海求仙": "Seat of Han Donglai Commandery; Emperor Wu ascended Mt. Zhifu and built Penglai seeking immortals",
@@ -6312,6 +6343,16 @@ window.EN_LOCALE = {
     "中国首批十四个沿海开放城市之一，胶东半岛核心港口与海洋经济重镇": "One of China first 14 coastal open cities and a major port and marine economy hub on the Jiaodong Peninsula",
     "龙岩": "Longyan",
     "福建龙岩": "Longyan, Fujian",
+    "龙岩·长汀": "Longyan (Changting)",
+    "福建龙岩长汀": "Changting, Longyan, Fujian",
+    "长汀": "Changting",
+    "临汀": "Linting",
+    "临汀郡": "Linting Commandery",
+    "龙岩县": "Longyan County",
+    "新罗县": "Xinluo County",
+    "苦草镇": "Kucao Town",
+    "客家首府": "Hakka Capital",
+    "福建八府之一，治长汀，辖闽西八县，与雍正十二年析置之龙岩直隶州并立": "One of Fujian's eight prefectures, seated at Changting over eight western Fujian counties alongside Longyan Directly Governed Zhou",
     "太康三年（282年）析置新罗县，属晋安郡，为闽西建县之始": "Xinluo County established in 282 CE under Jinan Commandery, marking the earliest county in western Fujian",
     "福建路闽西重镇，客家先民南迁聚居大本营，享有“客家首府”之称": "Key western Fujian hub of Fujian Circuit and historic heartland of Hakka migration (Capital of Hakka)",
     "闽西山川形胜要地，宋末文天祥抗元曾屯兵汀州经营闽赣": "Strategic mountain stronghold of western Fujian where Wen Tianxiang stationed forces resisting the Yuan",
@@ -6693,6 +6734,7 @@ window.EN_LOCALE = {
     "州郡政区：宋初路州与十国政区": "Prefectures: Early Song Circuits, Prefectures & Ten Kingdoms",
     "州郡政区：历代州郡政区": "Prefectures: Historical Provinces & Commanderies",
     "州郡政区：魏蜀吴州郡政区": "Prefectures: Provinces & Commanderies of Wei, Shu & Wu",
+    "州郡政区：曹魏与孙吴州郡政区": "Prefectures: Provinces & Commanderies of Cao Wei & Eastern Wu",
     "州郡政区：西晋与孙吴州郡政区": "Prefectures: Provinces & Commanderies of Western Jin & Eastern Wu",
     "州郡政区：唐代十道/十五道与州府政区": "Prefectures: Tang 10/15 Circuits & Prefectures",
     "州郡政区：唐代道州与边疆都护政区": "Prefectures: Tang Circuits, Prefectures & Frontier Protectorates",
@@ -7441,6 +7483,7 @@ window.EN_LOCALE = {
     "办事大臣": "Imperial Resident Jurisdiction",
     "驻藏大臣": "Imperial Resident in Tibet",
     "地方": "Region",
+    "特别区": "Special Region",
     "都督区": "Area Command",
     "郡区": "Commandery Zone",
     "政区": "Administrative Region",

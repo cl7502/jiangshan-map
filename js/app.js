@@ -1237,6 +1237,21 @@
         footEl.classList.add('is-hidden');
       }
       const subEl = this._id('genealogy-sub');
+      let retrying = false;
+      const triggerRetry = () => {
+        if (retrying) return;
+        retrying = true;
+        const btn = this._id('act-retry-lazy');
+        if (btn) {
+          btn.disabled = true;
+          if (typeof btn.setAttribute === 'function') {
+            btn.setAttribute('aria-busy', 'true');
+          }
+          btn.textContent = isEn ? 'Retrying…' : this._zh('重试中…');
+        }
+        this._clearLazyRetryListener();
+        return retryFn();
+      };
       if (subEl) {
         const msg = isEn
           ? 'Network offline. Reconnect or retry loading.'
@@ -1249,8 +1264,8 @@
         if (retryBtn) {
           retryBtn.addEventListener('click', (e) => {
             e.stopPropagation();
-            this._clearLazyRetryListener();
-            retryFn();
+            if (retryBtn.disabled) return;
+            triggerRetry();
           });
         }
       }
@@ -1259,10 +1274,7 @@
       if (vf) vf.classList.add('has-active-genealogy');
       this._syncMobileOverlayState();
       if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
-        const onOnline = () => {
-          this._clearLazyRetryListener();
-          return retryFn();
-        };
+        const onOnline = () => triggerRetry();
         this._lazyRetryHandler = onOnline;
         window.addEventListener('online', onOnline, { once: true });
       }
@@ -2450,8 +2462,8 @@
       if (lblMilestones.parentElement) {
         lblMilestones.parentElement.title =
           this.locale === 'en'
-            ? 'When off, timeline stepping & autoplay stop only at territory changes'
-            : this._zh('关闭后，时间轴步进与播放仅停靠疆域变化节点');
+            ? 'When off, chronicle clicks, stepping & autoplay show territory changes without event popups'
+            : this._zh('关闭后，点击右侧大事记、时间轴步进与播放仅看疆域变化，不弹图上浮签');
       }
       const lblReset = this._id('lbl-reset-camera') || this._id('act-reset-camera');
       lblReset.textContent = this.uiStr('btn_reset', '复位视图');
@@ -5367,10 +5379,15 @@
         this._highlightCurrentMilestone(dynasty);
         this._updateMilestoneStates(dynasty);
       }
-      if (!anchorCoord || (opts && opts.fromStep && this.grpMilestones && this.grpMilestones.classList.contains('is-hidden'))) {
+      if (
+        !anchorCoord ||
+        (opts && (opts.fromStep || opts.fromChronicle) && this._isMilestonesHidden())
+      ) {
         this.milestoneBalloon.classList.add('is-hidden');
+        this.milestoneBalloon.classList.remove('is-offscreen');
         const vf = this._id('viewport-frame');
         if (vf) vf.classList.remove('has-open-milestone-balloon');
+        this._syncMobileChroniclePeek(null, null);
         return;
       }
       const yrText = this.formatYear(m.year);
@@ -5381,9 +5398,13 @@
       const pillsData = this._buildMilestonePillsData(dynasty, m, anchors);
       const { placeHtml, relicStopIdx, relicHtml, storyHit, storyHtml, placeEstText, relicLabel, storyLabel } =
         pillsData;
-      const closeTitle = this.locale === 'en' ? 'Dismiss event callout' : '关闭此事件浮签';
+      const closeLabel = this.locale === 'en' ? 'Dismiss event callout' : this._zh('关闭此事件浮签');
+      const closeTitle =
+        this.locale === 'en'
+          ? 'Dismiss event callout (Esc) · Hide all in Layers → Events'
+          : this._zh('关闭此事件浮签（Esc）· 可在「图层 → 重大事件」关闭图上浮签');
       this.milestoneBalloon.innerHTML =
-        `<div class="ep-head"><span class="ep-year">${yrText} · ${eraLabel}</span>${placeHtml}${relicHtml}${storyHtml}<button type="button" class="ep-close" title="${closeTitle}" aria-label="${closeTitle}">×</button></div>` +
+        `<div class="ep-head"><span class="ep-year">${yrText} · ${eraLabel}</span>${placeHtml}${relicHtml}${storyHtml}<button type="button" class="ep-close" title="${closeTitle}" aria-label="${closeLabel}">×</button></div>` +
         `<div class="ep-text">${headlineHtml}</div>`;
       const isMobile = typeof window !== 'undefined' && window.innerWidth <= 900;
       const isMultiAnchor = anchors.length >= 2;
@@ -6640,20 +6661,22 @@
           li.addEventListener('click', () => {
             this.stopAutoplay();
             if (window.innerWidth <= 900 && this.mobileChronicleOpen) this.toggleMobileChronicle(false);
+            const milestonesHidden = this._isMilestonesHidden();
             this.jumpToYear(ev.year);
-            if (ev.milestone && ev.dynasty) this.openMilestoneBalloon(ev.dynasty, ev.milestone);
-            if (ev.coord) this._panToward(ev.coord[0], ev.coord[1]);
+            if (ev.milestone && ev.dynasty) {
+              this.openMilestoneBalloon(ev.dynasty, ev.milestone, { fromChronicle: true });
+            }
+            if (!milestonesHidden && ev.coord) this._panToward(ev.coord[0], ev.coord[1]);
           });
           ul.appendChild(li);
         }
         if (!events.length) {
           const li = document.createElement('li');
           li.className = 'polity-empty';
-          li.innerHTML = `<span class="ev-yr">—</span><span>${
-            en
-              ? 'No dedicated chronicle entries yet; drag the timeline to watch its territory change.'
-              : this._zh('暂无专属编年条目，可拖动时间轴查看其疆域演变。')
-          }</span>`;
+          if (typeof li.setAttribute === 'function') li.setAttribute('aria-disabled', 'true');
+          li.textContent = en
+            ? 'No dedicated chronicle entries yet; drag the timeline to watch its territory change.'
+            : this._zh('暂无专属编年条目，可拖动时间轴查看其疆域演变。');
           ul.appendChild(li);
         }
       }
@@ -7316,16 +7339,19 @@
           if (window.innerWidth <= 900 && this.mobileChronicleOpen) {
             this.toggleMobileChronicle(false);
           }
+          const milestonesHidden = this._isMilestonesHidden();
           this._suppressChronicleAutoScroll = true;
           try {
             this.jumpToYear(targetY);
-            this.openMilestoneBalloon(dynasty, m);
+            this.openMilestoneBalloon(dynasty, m, { fromChronicle: true });
           } finally {
             this._suppressChronicleAutoScroll = false;
           }
-          this._frameMilestoneAnchors(dynasty, m, {
-            isMapChange: Boolean(snapShift || m.year === dynasty.toYear),
-          });
+          if (!milestonesHidden) {
+            this._frameMilestoneAnchors(dynasty, m, {
+              isMapChange: Boolean(snapShift || m.year === dynasty.toYear),
+            });
+          }
         });
         ul.appendChild(li);
       }
@@ -12776,7 +12802,7 @@
             e.target &&
             e.target.closest &&
             e.target.closest(
-              '#genealogy-card, #journey-card, #milestone-balloon, #map-search-results, #challenge-card, #annotate-bar, #annotate-pin-editor, #annotate-marker-menu'
+              '#genealogy-card, #journey-card, #milestone-balloon, #map-search-results, #challenge-card, #annotate-bar, #annotate-pin-editor'
             )
           ) {
             return;
