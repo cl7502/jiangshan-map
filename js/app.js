@@ -6074,7 +6074,7 @@
         马腾: ['董卓', '长安', '凉州'],
         刘表: ['荆州', '隆中对', '赤壁', '三顾茅庐'],
         '刘繇 · 孙氏': ['孙策', '江东'],
-        '唐 · 岐': ['李茂贞', '关中', '藩镇'],
+        '唐、岐': ['李茂贞', '关中', '藩镇'],
         清源军: ['留从效', '陈洪进', '南唐', '纳土归宋'],
         方国珍: ['方国珍', '张士诚', '集庆'],
         陈友定: ['陈友定', '北伐', '统一江南'],
@@ -6084,7 +6084,7 @@
         西北诸马: ['南北军阀', '直皖战争'],
         '新疆（杨增新）': ['南北军阀'],
         西南川滇黔桂各系: ['护法', '直皖战争', '广州', '孙中山'],
-        '川滇黔军阀（刘湘 · 唐继尧）': ['南北军阀'],
+        '川滇黔军阀（刘湘、唐继尧）': ['南北军阀'],
       };
       const bareTokens = bare.split(/[·/、\s]+/);
       const parts = [
@@ -11560,6 +11560,7 @@
     _dismissTopOverlay() {
       if (this._closeFeedbackModal && this._closeFeedbackModal()) return true;
       if (this._closeMobileYearEditor && this._closeMobileYearEditor()) return true;
+      if (this._closeEraMobileYearEditor && this._closeEraMobileYearEditor()) return true;
       if (this._closeLocalePopover && this._closeLocalePopover()) return true;
       if (this._closeMorePopover && this._closeMorePopover()) return true;
       if (this._closeQuizPopover && this._closeQuizPopover()) return true;
@@ -13631,6 +13632,8 @@
                   : 3;
             if (this._eraDockLastTier !== tierNow) {
               this._renderEraDock();
+            } else if (typeof this._setEraRulerView === 'function' && this.challenge._rulerView) {
+              this._setEraRulerView(this.challenge._rulerView.start, this.challenge._rulerView.end);
             }
           }
         }

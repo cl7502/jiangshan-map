@@ -954,7 +954,7 @@ window.EN_LOCALE = {
       "Wuchang"
     ],
     "roc:1912": [
-      "Sun Yat-sen founds the Republic of China in Nanjing; Puyi abdicates, ending imperial rule",
+      "Sun Yat-sen founds the Republic; Yuan Shikai brokers Puyi's abdication and becomes President",
       "Nanjing · Beijing"
     ],
     "roc:1913": [
@@ -968,6 +968,10 @@ window.EN_LOCALE = {
     "roc:1928": [
       "NRA completes the Northern Expedition; Zhang Xueliang's Flag Replacement nominally unifies China",
       "Nanjing"
+    ],
+    "roc:1930": [
+      "Central Plains War: Chiang defeats Yan & Feng; Zhang Xueliang intervenes, thinning Manchuria",
+      "Zhengzhou · Shangqiu"
     ],
     "roc:1931": [
       "Mukden Incident (Sept 18): Kwantung Army seizes Shenyang and occupies Manchuria",
@@ -1698,7 +1702,7 @@ window.EN_LOCALE = {
       "Liuzhong (Gaochang)"
     ],
     "nanbei:485": [
-      "Empress Dowager Feng and Emperor Xiaowen enact the Equal-Field and Three-Elders systems",
+      "Empress Dowager Feng and Emperor Xiaowen issue Equal-Field edict; Three-Elders follows in 486",
       "Pingcheng (Datong)"
     ],
     "nanbei:523": [
@@ -1764,6 +1768,14 @@ window.EN_LOCALE = {
     "qing:1901": [
       "Yikuang and Li Hongzhang sign the Boxer Protocol with 11 powers (450M-tael indemnity)",
       "Beijing"
+    ],
+    "qing:1902": [
+      "In Late Qing reforms, Yuan Shikai takes charge of Beiyang and builds the Six Divisions",
+      "Tianjin · Baoding"
+    ],
+    "qing:1904": [
+      "Russo-Japanese War in Manchuria; Japan seizes Lushun, Dalian & the South Manchuria Railway",
+      "Lushun · Shenyang"
     ],
     "xihan:-8": [
       "Emperor Cheng establishes Three Excellencies; Wang Mang becomes Grand Marshal",
@@ -1844,6 +1856,10 @@ window.EN_LOCALE = {
     "roc:1946": [
       "Nationalist Government recognizes the Outer Mongolian referendum, detaching Outer Mongolia",
       "Kulun (Ulaanbaatar)"
+    ],
+    "roc:1947": [
+      "After peace talks collapse into full civil war, Liu–Deng forces thrust into the Dabie Mountains",
+      "Dabie Mountains"
     ],
     "xihan:-91": [
       "Witchcraft Crisis: Jiang Chong frames Prince Liu Ju to suicide; Sima Qian finishes the Shiji",
@@ -1933,8 +1949,8 @@ window.EN_LOCALE = {
       "Emperor Wen abolishes corporal punishment and land taxes, ushering in the Rule of Wen and Jing",
       "Chang'an"
     ],
-    "xihan:-25": [
-      "Protector-General Duan Huizong pacifies strife in Wusun and stabilizes the Pamir states",
+    "xihan:-11": [
+      "Envoy Duan Huizong enters Wusun to quell strife and slay Fanqiu, stabilizing the Western Regions",
       "Chigu (Issyk-Kul)"
     ],
     "xihan:24": [
@@ -2824,13 +2840,12 @@ window.EN_LOCALE = {
     "金帐汗国": "Golden Horde",
     "白帐汗国": "White Horde",
     "瓦剌": "Oirats",
-    "蒙古诸部 · 东察合台": "Mongols · Moghulistan",
-    "蒙古诸部（鞑靼 · 瓦剌） · 东察合台": "Mongols (Tatars & Oirats) · Moghulistan",
-    "喀尔喀蒙古 · 准噶尔": "Khalkha Mongols & Dzungars",
+    "蒙古诸部、东察合台": "Mongols · Moghulistan",
+    "喀尔喀蒙古、准噶尔": "Khalkha Mongols & Dzungars",
     "准噶尔汗国": "Dzungar Khanate",
     "回部（大小和卓）": "Altishahr (Khojas)",
     "哈萨克汗国": "Kazakh Khanate",
-    "哈萨克 · 浩罕": "Kazakhs & Kokand",
+    "哈萨克、浩罕": "Kazakhs & Kokand",
     "希瓦汗国": "Khanate of Khiva",
     "帖木儿诸王国": "Timurid States",
     "西伯利亚汗国": "Khanate of Sibir",
@@ -2861,7 +2876,7 @@ window.EN_LOCALE = {
     "贵霜诸侯": "Kushan Principalities",
     "迦毕试": "Kapisa",
     "迦湿弥罗": "Kashmir",
-    "克什米尔 · 拉达克": "Kashmir & Ladakh",
+    "克什米尔、拉达克": "Kashmir & Ladakh",
     "漕矩吒": "Zabulistan",
     "信德": "Sindh",
     "孔雀帝国": "Maurya Empire",
@@ -2891,7 +2906,7 @@ window.EN_LOCALE = {
     "乌思藏": "Ü-Tsang (Tibet)",
     "南越": "Nanyue",
     "闽越": "Minyue",
-    "西南夷（滇 · 夜郎）": "Southwest Yi (Dian & Yelang)",
+    "西南夷（滇、夜郎）": "Southwest Yi (Dian & Yelang)",
     "台湾原住民": "Formosan Indigenous Peoples",
     "高句丽": "Goguryeo",
     "百济": "Baekje",
@@ -4454,7 +4469,7 @@ window.EN_LOCALE = {
     "成家（公孙述）": "Chengjia (Gongsun Shu)",
     "南匈奴（内附）": "Southern Xiongnu (Tributary)",
     "北匈奴": "Northern Xiongnu",
-    "西域都护（伊吾 · 南道）": "Western Regions Protectorate (Yiwu & Southern Route)",
+    "西域都护（伊吾、南道）": "Western Regions Protectorate (Yiwu & Southern Route)",
     "汉赵": "Han-Zhao",
     "西秦": "Western Qin",
     "北燕": "Northern Yan",
@@ -4462,9 +4477,9 @@ window.EN_LOCALE = {
     "西海、鄯善等四郡": "Xihai & Shanshan Commanderies",
     "东突厥": "Eastern Tujue",
     "高昌 · 西域诸国": "Gaochang & Western Regions",
-    "漠北羁縻府州（薛延陀）": "Mobei Jimi Prefectures (Xueyantuo)",
+    "薛延陀": "Xueyantuo",
     "燕然（安北）都护府": "Yanran (Anbei) Protectorate",
-    "昆陵 · 濛池都护府": "Kunling & Mengchi Protectorates",
+    "昆陵、濛池都护府": "Kunling & Mengchi Protectorates",
     "安北都护府": "Anbei Protectorate",
     "安西都护府（孤悬坚守）": "Anxi Protectorate (Besieged Exclave)",
     "北庭都护府（孤悬坚守）": "Beiting Protectorate (Besieged Exclave)",
@@ -4975,7 +4990,7 @@ window.EN_LOCALE = {
     "624—630 年 · 平定江淮与武德一统": "624–630 CE · Jianghuai Pacified & Wude Unification",
     "624 年李孝恭、李靖平辅公祏，隋末群雄略尽，唐朝基本统一全国，北与东突厥对峙于阴山一线；朔方梁师都依附突厥，至 628 年始平，图中未单列。": "In 624 Li Xiaogong and Li Jing crushed Fu Gongshi, ending nearly all the late-Sui warlord regimes; Tang had largely reunited China and faced the Eastern Turks along the Yin Mountains. Liang Shidu of Shuofang, a Turkic client, held out until 628 and is not drawn separately.",
     "归义军（张议潮）": "Guiyi Circuit (Zhang Yichao)",
-    "归义军 · 甘州回鹘": "Guiyi Circuit · Ganzhou Uyghurs",
+    "归义军、甘州回鹘": "Guiyi Circuit · Ganzhou Uyghurs",
     "高昌回鹘": "Qocho Uyghur Kingdom",
     "红巾军（刘福通）": "Red Turbans (Liu Futong)",
     "天完（徐寿辉）": "Tianwan (Xu Shouhui)",
@@ -4994,7 +5009,7 @@ window.EN_LOCALE = {
     "北元": "Northern Yuan",
     "明夏（明升）": "Ming Xia (Ming Sheng)",
     "元梁王": "Yuan Prince of Liang",
-    "北元（鞑靼 · 瓦剌）": "Northern Yuan (Tatars & Oirats)",
+    "北元（鞑靼、瓦剌）": "Northern Yuan (Tatars & Oirats)",
     "1368—1369 年 · 朱元璋建明与徐达北伐克大都": "1368–1369 CE · Founding of Ming & Xu Da’s Northern Expedition Capturing Dadu",
     "1368 年正月朱元璋于应天称帝建明，南征闽广、北取山东河南与山西；八月徐达攻克元大都（改北平府），元顺帝北走上都。此时陕甘陇右、辽东、四川明夏与云南梁王尚待平定。": "In January 1368 Zhu Yuanzhang proclaimed the Ming Dynasty in Yingtian (Nanjing), securing Fujian, Guangdong, Shandong, Henan, and Shanxi; in August Xu Da captured Yuan Dadu (renamed Beiping) as the Yuan emperor fled to Shangdu, while Shaanxi-Gansu, Liaodong, Sichuan Ming Xia, and Yunnan remained to be unified.",
     "1369—1371 年 · 徐达克定晋陕与北元南北对峙": "1369–1371 CE · Pacifying Shanxi-Shaanxi & Standoff with Northern Yuan",
@@ -5002,7 +5017,7 @@ window.EN_LOCALE = {
     "1371—1382 年 · 平定四川明夏与经营西番": "1371–1382 CE · Conquest of Sichuan Ming Xia & Administration of Tibet",
     "1382—1388 年 · 平定云南与北征金山前夕": "1382–1388 CE · Pacification of Yunnan & Eve of the Jinshan Campaign",
     "1382 年傅友德、蓝玉、沐英平定云南元梁王与大理段氏，西南一统；辽东都司已据辽阳、沈阳，辽北金山仍由北元纳哈出所部据守，直至 1387 年纳哈出降明、1388 年捕鱼儿海大捷。": "In 1382 Fu Youde, Lan Yu, and Mu Ying pacified the Yuan Prince of Liang and the Duan clan in Yunnan; the Liaodong Commission already held Liaoyang and Shenyang, while Naghachu held Jinshan in northern Liaodong until his surrender in 1387 and the Battle of Buir Lake in 1388.",
-    "1388—1407 年 · 洪武一统版图与北元（鞑靼 · 瓦剌）并立": "1388–1407 CE · Complete Hongwu Unification & Northern Yuan (Tatars & Oirats)",
+    "1388—1407 年 · 洪武一统版图与北元（鞑靼、瓦剌）并立": "1388–1407 CE · Complete Hongwu Unification & Northern Yuan (Tatars & Oirats)",
     "1387 年收复辽东置辽东都司，1388 年蓝玉于捕鱼儿海大破北元汗廷，洪武两京十三省核心版图最终完成；漠北北元（1402 年后称鞑靼、瓦剌）与明廷隔长城南北对峙。": "After recovering Liaodong (1387) and crushing the Northern Yuan court at Lake Buir (1388), the Hongwu core realm was complete, facing Northern Yuan (Tatars and Oirats after 1402) across the Great Wall.",
     "1407—1409 年 · 平安南设交趾布政使司": "1407–1409 CE · Pacification of Annam & Jiaozhi Province",
     "永乐五年（1407）张辅平定安南胡朝，置交趾承宣布政使司；西设哈密卫，北五征漠北准备经略东北。": "In 1407 Zhang Fu pacified the Ho Dynasty in Annam to establish Jiaozhi Province, set up Hami Guard in the west, and prepared northeastern expansion.",
@@ -5013,7 +5028,7 @@ window.EN_LOCALE = {
     "辰国（三韩）": "Jin State (Samhan)",
     "三韩（辰国）": "Samhan (Three Han)",
     "三韩": "Samhan",
-    "夫余 · 秽貊": "Buyeo & Yemaek",
+    "夫余、秽貊": "Buyeo & Yemaek",
     "石家庄": "Shijiazhuang",
     "呼和浩特": "Hohhot",
     "南宁": "Nanning",
@@ -5153,7 +5168,7 @@ window.EN_LOCALE = {
     "214 年刘备率军入成都迫降刘璋，正式领益州牧，实践《隆中对》“跨有荆、益”战略，与北方曹操、江东孙权形成三方鼎立之势。": "In 214 Liu Bei entered Chengdu and received Liu Zhang's surrender to become Governor of Yizhou, fulfilling the Longzhong Plan by holding both Jingzhou and Yizhou opposite Cao Cao in the north and Sun Quan in Jiangdong.",
     "董卓": "Dong Zhuo",
     "马腾": "Ma Teng",
-    "马腾 · 韩遂": "Ma Teng & Han Sui",
+    "马腾、韩遂": "Ma Teng & Han Sui",
     "袁绍": "Yuan Shao",
     "公孙瓒": "Gongsun Zan",
     "曹操": "Cao Cao",
@@ -5185,7 +5200,7 @@ window.EN_LOCALE = {
     "635 — 639 · 李靖平吐谷浑：六总管远征青海，慕容顺归降、册封诺曷钵为河源郡王": "635–639 CE · Li Jing Pacifies Tuyuhun: Qinghai Expedition & Tang Investiture of Nuohebo",
     "安西都护府（西州）": "Anxi Protectorate (Xizhou)",
     "龟兹 · 西域诸国": "Kucha & Western Regions Oasis States",
-    "中天竺（王玄策破敌）": "Central India (Wang Xuance Campaign)",
+    "中天竺": "Central India",
     "640 — 647 · 侯君集平高昌与薛延陀之役：置西州与初设安西都护府（治交河城）": "640–647 CE · Conquest of Gaochang: Establishment of Xizhou & Early Anxi Protectorate at Jiaohe",
     "648 — 656 · 阿史那社尔平龟兹置安西四镇与王玄策破中天竺：西域尽入安西都护府，天竺震动": "648–656 CE · Four Garrisons of Anxi & Wang Xuance in Central India: Tarim Basin Secured",
     "吐蕃（总制院辖）": "Tibet (Zongzhiyuan Jurisdiction)",
@@ -5220,7 +5235,7 @@ window.EN_LOCALE = {
     "晋系（阎锡山）": "Shanxi Clique (Yan Xishan)",
     "西北诸马": "Ma Clique",
     "新疆（杨增新）": "Xinjiang (Yang Zengxin)",
-    "北洋政府 · 直系（曹锟 · 吴佩孚）": "Beiyang Govt · Zhili Clique (Cao Kun & Wu Peifu)",
+    "北洋政府 · 直系（曹锟、吴佩孚）": "Beiyang Govt · Zhili Clique (Cao Kun & Wu Peifu)",
     "皖系（卢永祥）": "Anhui Clique (Lu Yongxiang)",
     "广州政府（孙中山）": "Guangzhou Govt (Sun Yat-sen)",
     "西南川滇黔桂各系": "Southwest Cliques (Sichuan, Yunnan, Guizhou & Guangxi)",
@@ -5229,7 +5244,7 @@ window.EN_LOCALE = {
     "直系（吴佩孚）": "Zhili Clique (Wu Peifu)",
     "西北国民军（冯玉祥）": "Northwest Guominjun (Feng Yuxiang)",
     "广州国民政府": "Nationalist Govt in Guangzhou",
-    "川滇黔军阀（刘湘 · 唐继尧）": "Sichuan–Yunnan–Guizhou Warlords (Liu Xiang & Tang Jiyao)",
+    "川滇黔军阀（刘湘、唐继尧）": "Sichuan–Yunnan–Guizhou Warlords (Liu Xiang & Tang Jiyao)",
     "国民政府": "Nationalist Government",
     "安国军政府 · 奉系（张作霖）": "Anguojun Govt · Fengtian Clique (Zhang Zuolin)",
     "1912 — 1915 · 民初共和与北京临时政府：清帝退位南北议和，中华民国建立": "1912–1915 CE · Early Republic & Beijing Provisional Government: Founding of the Republic of China",
@@ -5251,7 +5266,10 @@ window.EN_LOCALE = {
     "张掖郡": "Zhangye Commandery",
     "酒泉郡": "Jiuquan Commandery",
     "敦煌郡": "Dunhuang Commandery",
-    "汉（刘邦）": "Han (Liu Bang)",
+    "三秦": "Three Qins",
+    "三齐": "Three Qis",
+    "常山、代": "Changshan & Dai",
+    "诸侯": "Feudal Kings",
     "西楚（项羽）": "Western Chu (Xiang Yu)",
     "西楚": "Western Chu",
     "新朝": "Xin Dynasty",
@@ -5270,7 +5288,7 @@ window.EN_LOCALE = {
     "明郑": "Ming Zheng (Tungning)",
     "伪满洲国": "Manchukuo",
     "燕然都护府": "Yanran Protectorate",
-    "赵 · 代": "Zhao & Dai",
+    "赵、代": "Zhao & Dai",
     "南越（赵佗）": "Nanyue (Zhao Tuo)",
     "更始（汉）": "Gengshi (Han)",
     "刘秀": "Liu Xiu",
@@ -5281,7 +5299,7 @@ window.EN_LOCALE = {
     "隗嚣": "Wei Xiao (Longyou)",
     "窦融": "Dou Rong (Hexi)",
     "大齐（黄巢）": "Great Qi (Huang Chao)",
-    "唐 · 岐": "Tang & Qi",
+    "唐、岐": "Tang & Qi",
     "宣武（朱温）": "Xuanwu (Zhu Wen)",
     "河东（李克用）": "Hedong (Li Keyong)",
     "西川（王建）": "Xichuan (Wang Jian)",
@@ -5292,7 +5310,8 @@ window.EN_LOCALE = {
     "威武（王审知）": "Weiwu (Wang Shenzhi)",
     "岭南（刘隐）": "Lingnan (Liu Yin)",
     "静海军": "Jinghai Circuit",
-    "前 206 — 前 202 · 秦亡与楚汉相争：陈胜起义后赵、燕、齐复国，项羽分封十八诸侯，秦将赵佗据岭南立南越、无诸复立闽越，刘邦还定三秦与项羽争霸": "206–202 BCE · Fall of Qin & Chu–Han Contention: Zhao, Yan & Qi Restored, Xiang Yu's 18 Kingdoms, Zhao Tuo's Nanyue, Wuzhu's Minyue & Liu Bang vs. Xiang Yu",
+    "前 206 · 戏下分封：项羽分封十八诸侯，徙刘邦为汉王，王巴蜀汉中": "206 BCE · Division at Xi: Xiang Yu Enfeoffs Eighteen Kings and Makes Liu Bang King of Han over Ba, Shu & Hanzhong",
+    "前 205 — 前 202 · 秦亡与楚汉相争：陈胜起义后赵、燕、齐复国，项羽分封十八诸侯，秦将赵佗据岭南立南越、无诸复立闽越，刘邦还定三秦与项羽争霸": "205–202 BCE · Fall of Qin & Chu–Han Contention: Zhao, Yan & Qi Restored, Xiang Yu's 18 Kingdoms, Zhao Tuo's Nanyue, Wuzhu's Minyue & Liu Bang vs. Xiang Yu",
     "8 — 17 · 王莽代汉建新：托古改制与西域断绝，北疆匈奴复叛，黄河改道灾荒四起": "8–17 CE · Wang Mang's Xin Dynasty: Archaisms, Loss of Western Regions, Xiongnu Revolt & Yellow River Floods",
     "18 — 22 · 绿林赤眉起义燎原：樊崇起赤眉成昌破莽军据青徐鲁南，绿林与南阳舂陵刘氏起兵荆襄": "18–22 CE · Lulin & Red Eyebrows Uprisings Spread: Fan Chong Holds Qing–Xu; Lulin & Chongling Forces Rise in Jing–Xiang",
     "23 — 24 · 新亡与更始政权：绿林立刘玄灭莽都宛洛旋迁长安；刘秀徇河北诛王郎自立，赤眉西逼，公孙述据蜀、隗嚣起陇右、窦融守河西": "23–24 CE · Fall of Xin & Gengshi Regime: Liu Xuan Kills Wang Mang; Liu Xiu Takes Hebei as Red Eyebrows, Gongsun Shu, Wei Xiao & Dou Rong Rise",
